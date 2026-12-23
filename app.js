@@ -14,7 +14,25 @@
   function qsParse(s) { var o = {}; (s || "").split("&").forEach(function (kv) { if (!kv) return; var p = kv.split("="); o[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || "").replace(/\+/g, " ")); }); return o; }
   function qsBuild(o) { var a = []; Object.keys(o).forEach(function (k) { if (o[k]) a.push(encodeURIComponent(k) + "=" + encodeURIComponent(o[k])); }); return a.length ? "?" + a.join("&") : ""; }
   function copia(o) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = o[k]; }); return r; }
-  function kz(v) { return new Intl.NumberFormat("pt-PT").format(v) + " Kz"; }
+  var MOEDA = { AOA: ["", " Kz"], EUR: ["", " €"], AED: ["", " AED"], USD: ["US$ ", ""] };
+  function kz(v, m) { var x = MOEDA[m] || MOEDA.AOA; return x[0] + new Intl.NumberFormat("pt-PT", { useGrouping: "always" }).format(v).replace(/\u00a0|\u202f/g, " ") + x[1]; }
+  /* Lotes: "desde"/"ate" em AAAA-MM-DD (hora de Luanda) */
+  function diaMs(s) { return new Date(s + "T00:00:00+01:00").getTime(); }
+  function loteAberto(t) { var n = Date.now(); return !(t.desde && n < diaMs(t.desde)) && !(t.ate && n >= diaMs(t.ate) + 864e5); }
+  function bilAtivos(e) { return (e.bilhetes || []).filter(loteAberto); }
+  function fDia(s) { return new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "long", year: "numeric" }).format(new Date(s + "T12:00:00+01:00")); }
+  function pacotes(e) {
+    var B = e.bilhetes || [], vistos = {}, out = [];
+    bilAtivos(e).forEach(function (t) {
+      var nome = t.pacote || t.nome; if (vistos[nome]) return; vistos[nome] = 1;
+      var irmaos = B.filter(function (x) { return (x.pacote || x.nome) === nome && x.preco != null; });
+      var normal = irmaos.length ? Math.max.apply(null, irmaos.map(function (x) { return x.preco; })) : null;
+      out.push({ nome: nome, t: t, normal: normal != null && t.preco != null && normal > t.preco ? normal : null });
+    });
+    return out;
+  }
+  function ebFim(e) { var a = bilAtivos(e).filter(function (t) { return t.ate; }).map(function (t) { return t.ate; }).sort(); return a[0] || null; }
+  function pagTxt(e) { return (e.moeda || "AOA") === "AOA" ? "Multicaixa Express ou transferência" : "Transferência bancária (dados enviados pela organização)"; }
   function wa(msg, num) { return "https://wa.me/" + (num ? String(num).replace(/\D/g, "") : D.org.whatsapp) + "?text=" + encodeURIComponent(msg); }
   function toast(t, mau) { var el = document.createElement("div"); el.className = "toast" + (mau ? " toast--mau" : ""); el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(function () { el.remove(); }, mau ? 4200 : 2400); }
   function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -30,8 +48,13 @@
   function hm(d) { return P2(d.getHours()) + ":" + P2(d.getMinutes()); }
   function dia0(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
   function addD(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
-  function quando(s) {
-    var d = dt(s), diff = Math.round((dia0(d) - dia0(new Date())) / 864e5);
+  var FUSO = { Dubai: "Asia/Dubai", "Abu Dhabi": "Asia/Dubai", Lisboa: "Europe/Lisbon", Porto: "Europe/Lisbon", "São Paulo": "America/Sao_Paulo" };
+  function tzDe(e) { return (e && FUSO[e.cidade]) || undefined; }
+  function hora(d, tz) { return new Intl.DateTimeFormat("pt-PT", { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(d); }
+  function quando(s, tz) {
+    var d = dt(s);
+    if (tz) return new Intl.DateTimeFormat("pt-PT", { weekday: "short", day: "numeric", month: "short", timeZone: tz }).format(d).replace(/^(\S+)\s/, "$1, ").toUpperCase() + " · " + hora(d, tz) + (tz ? " (HORA LOCAL)" : "");
+    var diff = Math.round((dia0(d) - dia0(new Date())) / 864e5);
     var dia = diff === 0 ? "Hoje" : diff === 1 ? "Amanhã" : fWd.format(d) + ", " + d.getDate() + " de " + fMs.format(d);
     return (dia + " · " + fHora.format(d)).toUpperCase();
   }
@@ -56,7 +79,8 @@
   function ic(n, cls) { return '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (PATH[n] || PATH.users) + '"/></svg>'; }
   var CORES = { investimento: ["#0d5446", "#22a07c"], lideranca: ["#7d0f14", "#e0383e"], digital: ["#1a2766", "#4466e0"], empreendedorismo: ["#8a4300", "#f08c1c"], mulheres: ["#6a1650", "#d2489a"], jovens: ["#0b5868", "#1ab0c4"], networking: ["#38246a", "#8462e0"], agro: ["#2d5710", "#72b236"], cultura: ["#8b2600", "#f0612f"], saude: ["#0a5636", "#31c278"] };
   function cores(c) { return CORES[c] || CORES.lideranca; }
-  function capa(cat, seed, oficial) {
+  function capa(cat, seed, oficial, img, cidade) {
+    if (img) return '<div class="cover cover--img"><img src="' + esc(img) + '" alt="" loading="lazy">' + (cidade ? '<span class="cover__c">' + esc(cidade) + "</span>" : "") + "</div>";
     if (oficial) return '<div class="cover cover--gilf"><img src="img/gilf-mark.png" alt=""></div>';
     var c = cores(cat), h = hash(seed), circ = "";
     for (var i = 0; i < 4; i++) circ += '<circle cx="' + ((h >> (i * 3)) % 400) + '" cy="' + ((h >> (i * 4 + 1)) % 225) + '" r="' + (30 + ((h >> (i * 2)) % 90)) + '" fill="#fff" opacity="' + (0.05 + (i % 3) * 0.04) + '"/>';
@@ -78,20 +102,20 @@
   function cheio(e) { return e.nConfirmados >= e.vagas; }
   function catEvento(e) { var g = grupo(e.grupo); return g ? g.categoria : "networking"; }
   function precoTxt(e) {
-    var b = e.bilhetes || [];
-    if (b.length) {
+    var b = bilAtivos(e);
+    if ((e.bilhetes || []).length) {
       var num = b.map(function (x) { return x.preco; }).filter(function (v) { return v != null; });
       if (!num.length) return "Sob consulta";
       var mn = Math.min.apply(null, num), mx = Math.max.apply(null, num);
       if (mx === 0) return "Gratuito";
-      if (mn === mx) return kz(mn);
-      return mn === 0 ? "Grátis a " + kz(mx) : "Desde " + kz(mn);
+      if (mn === mx) return kz(mn, e.moeda);
+      return mn === 0 ? "Grátis a " + kz(mx, e.moeda) : "Desde " + kz(mn, e.moeda);
     }
-    return e.preco == null ? (e.precoTexto || "Ver condições") : e.preco === 0 ? "Gratuito" : kz(e.preco);
+    return e.preco == null ? (e.precoTexto || "Ver condições") : e.preco === 0 ? "Gratuito" : kz(e.preco, e.moeda);
   }
   function ePago(e) { var b = e.bilhetes || []; return b.length ? b.some(function (x) { return x.preco !== 0; }) : e.preco !== 0; }
   function restante(e, t) { return t.lotacao == null ? null : Math.max(0, t.lotacao - ((e.vendidos || {})[t.nome] || 0)); }
-  function precoBil(t) { return t.preco == null ? "Sob consulta" : t.preco === 0 ? "Grátis" : kz(t.preco); }
+  function precoBil(t, e) { return t.preco == null ? "Sob consulta" : t.preco === 0 ? "Grátis" : kz(t.preco, e && e.moeda); }
   function slugJs(s2) { return String(s2).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "bilhete"; }
   function kzCurto(v) { return v >= 1e6 ? (v / 1e6).toLocaleString("pt-PT", { maximumFractionDigits: 1 }) + " M" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(v); }
   function lugarTxt(e) { return e.formato === "online" ? "Evento online" : [e.endereco, e.cidade && e.cidade !== e.endereco ? e.cidade : ""].filter(Boolean).join(", ") || "A confirmar"; }
@@ -129,14 +153,14 @@
     var g = grupo(e.grupo) || {}, r = rsvp(e.id);
     var badges = (e.oficial ? '<span class="badge badge--gold">Evento oficial</span>' : "") + (e.formato === "online" ? '<span class="badge">' + ic("video") + "Online</span>" : "") +
       (e.estado === "cancelado" ? '<span class="badge badge--brand">Cancelado</span>' : r ? (r.estado === "confirmado" ? '<span class="badge badge--ok">' + ic("check") + "Vai</span>" : '<span class="badge">Lista de espera</span>') : cheio(e) ? '<span class="badge badge--brand">Esgotado</span>' : "");
-    return '<a class="ecard" href="#/evento/' + e.id + '"><div class="ratio">' + capa(catEvento(e), e.id, e.oficial) + '<div class="badges">' + badges + "</div></div>" +
-      '<div><div class="when">' + esc(quando(e.inicio)) + "</div><h3>" + esc(e.titulo) + '</h3><div class="by">' + esc(g.nome || "") + "</div></div>" +
+    return '<a class="ecard" href="#/evento/' + e.id + '"><div class="ratio">' + capa(catEvento(e), e.id, e.oficial, e.imagem, e.imagem ? e.cidade : '') + '<div class="badges">' + badges + "</div></div>" +
+      '<div><div class="when">' + esc(quando(e.inicio, tzDe(e))) + "</div><h3>" + esc(e.titulo) + '</h3><div class="by">' + esc(g.nome || "") + "</div></div>" +
       '<div class="row">' + ic("users") + "<span>" + e.nConfirmados + ' participantes</span><span class="dot">' + esc(precoTxt(e)) + "</span></div></a>";
   }
   function itemEvento(e) {
     var g = grupo(e.grupo) || {};
-    return '<a class="ritem" href="#/evento/' + e.id + '"><div class="ratio">' + capa(catEvento(e), e.id, e.oficial) + "</div><div>" +
-      '<div class="when">' + esc(quando(e.inicio)) + "</div><h3>" + esc(e.titulo) + '</h3><div class="by">' + esc(g.nome || "") + " · " + esc(lugarTxt(e)) + "</div>" +
+    return '<a class="ritem" href="#/evento/' + e.id + '"><div class="ratio">' + capa(catEvento(e), e.id, e.oficial, e.imagem, e.imagem ? e.cidade : '') + "</div><div>" +
+      '<div class="when">' + esc(quando(e.inicio, tzDe(e))) + "</div><h3>" + esc(e.titulo) + '</h3><div class="by">' + esc(g.nome || "") + " · " + esc(lugarTxt(e)) + "</div>" +
       '<div class="row" style="margin-top:8px">' + (e.oficial ? '<span class="badge badge--gold">Oficial</span>' : "") + (e.formato === "online" ? '<span class="badge badge--teal">Online</span>' : "") +
       (e.estado === "cancelado" ? '<span class="badge badge--brand">Cancelado</span>' : e.estado === "rascunho" ? '<span class="badge badge--line">Rascunho</span>' : vou(e.id) ? '<span class="badge badge--ok">Vai</span>' : cheio(e) ? '<span class="badge badge--brand">Esgotado</span>' : "") +
       "<span>" + e.nConfirmados + ' participantes</span><span class="dot hide-s">' + esc(precoTxt(e)) + "</span></div></div></a>";
@@ -149,6 +173,73 @@
       '<div class="row"><span>' + g.nMembros + ' membros</span><span class="dot">' + (n ? n + (n === 1 ? " evento" : " eventos") : "Sem eventos marcados") + "</span>" + (souMembro(g.id) && ST.membros[g.id] !== "organizador" ? '<span class="badge badge--ok">Membro</span>' : "") + "</div></a>";
   }
   function grade(items, cls) { return items.length ? '<div class="grid ' + (cls || "") + '">' + items.join("") + "</div>" : '<div class="empty">Nada para mostrar aqui.</div>'; }
+
+  /* ================= GiLF oficial: edições, bilhetes por lotes, contagem ================= */
+  function oficiais() { return proximos().filter(function (e) { return e.oficial && e.estado === "publicado"; }).sort(porData); }
+  function temaDe(e) { var m = /·\s*([^.\n]+)\./.exec(e.descricao || ""); return m ? m[1] : ""; }
+  function cdHTML(iso, rot) {
+    return '<div class="cd" data-cd="' + esc(iso) + '" aria-label="Contagem decrescente">' + (rot ? '<span class="cd__r">' + esc(rot) + "</span>" : "") +
+      ["dias", "horas", "min", "seg"].map(function (u) { return '<span class="cd__u"><b>--</b><small>' + u + "</small></span>"; }).join("") + "</div>";
+  }
+  function tickCd() {
+    document.querySelectorAll("[data-cd]").forEach(function (el) {
+      var ms = Math.max(0, new Date(el.getAttribute("data-cd")).getTime() - Date.now()), v = [Math.floor(ms / 864e5), Math.floor(ms / 36e5) % 24, Math.floor(ms / 6e4) % 60, Math.floor(ms / 1e3) % 60];
+      el.querySelectorAll(".cd__u b").forEach(function (b, i) { b.textContent = i ? P2(v[i]) : v[i]; });
+    });
+  }
+  setInterval(tickCd, 1000);
+  function tiersHTML(e) {
+    var P = pacotes(e), fechado = !futuro(e) || e.estado !== "publicado";
+    if (!P.length) return '<div class="empty">Bilhetes brevemente à venda.</div>';
+    return '<div class="tiers">' + P.map(function (p) {
+      var t = p.t, pct = p.normal && t.preco ? Math.round(100 - t.preco * 100 / p.normal) : 0, top = /completo/i.test(p.nome), rest = restante(e, t);
+      return '<div class="tier' + (top ? " tier--top" : "") + '">' + (top ? '<span class="tier__flag">Mais procurado</span>' : "") +
+        '<span class="tier__lote">' + esc(t.lote || "Bilhete") + "</span><h3>" + esc(p.nome) + "</h3>" +
+        '<div class="tier__p">' + (p.normal ? "<s>" + esc(kz(p.normal, e.moeda)) + "</s>" : "") + "<b>" + esc(precoBil(t, e)) + "</b>" + (pct ? '<span class="tier__save">Poupa ' + pct + "%</span>" : "") + "</div>" +
+        (t.descricao ? "<p>" + esc(t.descricao) + "</p>" : "") +
+        (t.ate ? '<div class="tier__ate">' + ic("clock") + " Preço válido até " + esc(fDia(t.ate)) + "</div>" : "") +
+        (rest === 0 ? '<button class="btn btn--block" disabled>Esgotado</button>' : fechado ? "" : '<button class="btn ' + (top ? "btn--gold" : "btn--dark") + ' btn--block" type="button" data-act="participar" data-id="' + e.id + '" data-tipo="' + esc(t.id) + '">Comprar</button>') + "</div>";
+    }).join("") + "</div>";
+  }
+  function desdeHTML(e) {
+    var P = pacotes(e).filter(function (p) { return p.t.preco != null; }); if (!P.length) return "";
+    var m = P.reduce(function (a, b) { return b.t.preco < a.t.preco ? b : a; });
+    return '<div class="desde"><small>Desde</small>' + (m.normal ? "<s>" + esc(kz(m.normal, e.moeda)) + "</s>" : "") + "<b>" + esc(kz(m.t.preco, e.moeda)) + "</b></div>";
+  }
+  function blocoGilf(logado) {
+    var O = oficiais(); if (!O.length) return "";
+    var prox = O[0], cid = O.map(function (e) { return e.cidade; }), eb = ebFim(prox), ano = dt(prox.inicio).getFullYear();
+    var fotos = ["certificados", "entrega-premio", "cef-tanzy-1", "passadeira-5", "grupo-omatapalo", "nadia-evora", "momento-musical", "passadeira-2"];
+    return '<section class="lux" style="--bg:url(img/gala/hero.jpg)"><div class="wrap lux__in"><div class="lux__txt">' +
+        '<span class="lux__k">GiLF ' + ano + " · " + O.length + " edições · " + O.length + " países</span>" +
+        "<h1>Conectando Angola ao <em>Mundo.</em></h1>" +
+        '<p class="lux__lead">Fórum Global de Investimento e Liderança e Gala Prémios Líderes Angola. Inspirando lideranças, gerando impacto: ' + esc(cid.join(" · ")) + ".</p>" +
+        '<div class="lux__next"><span>Próxima edição: <b>' + esc(prox.cidade) + "</b> · " + esc(cap1(new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "long", year: "numeric" }).format(dt(prox.inicio)))) + "</span>" + cdHTML(prox.inicio) + "</div>" +
+        '<div class="lux__btns"><a class="btn btn--gold btn--lg" href="#/evento/' + prox.id + '">' + (eb ? "Comprar bilhete · Early Bird −50%" : "Comprar bilhete") + '</a><a class="btn btn--ghost btn--lg" href="#" data-scroll="edicoes">Ver as ' + O.length + " edições</a></div>" +
+      "</div></div></section>" +
+      '<section class="lsec" id="edicoes"><div class="wrap"><div class="lhead"><span class="lux__k">O GiLF pelo mundo</span><h2>' + O.length + " edições, " + O.length + " países, uma só liderança</h2><p>Em cada cidade: Fórum às 10h00 e Gala de Premiação às 19h00. Quem compra no 1.º lote paga metade.</p></div>" +
+        '<div class="eds">' + O.map(function (e, i) {
+          var f = ebFim(e);
+          return '<a class="ed" href="#/evento/' + e.id + '"><div class="ed__img"' + (e.imagem ? ' style="background-image:url(' + esc(e.imagem) + ')"' : "") + '><span class="ed__n">Edição ' + (i + 1) + "</span></div>" +
+            '<div class="ed__b"><h3>' + esc(e.cidade) + '</h3><div class="ed__d">' + esc(cap1(fLong.format(dt(e.inicio)))) + "</div>" + (temaDe(e) ? '<div class="ed__t">' + esc(temaDe(e)) + "</div>" : "") +
+            '<div class="ed__f">' + desdeHTML(e) + '<span class="btn btn--gold btn--sm">Bilhetes</span></div>' + (f ? '<div class="ed__eb">Early Bird −50% até ' + esc(fDia(f)) + "</div>" : "") + "</div></a>";
+        }).join("") + "</div></div></section>" +
+      '<section class="lsec lsec--dark" id="bilhetes"><div class="wrap"><div class="lhead"><span class="lux__k">Bilhetes e pacotes</span><h2>Escolha a sua experiência</h2><p>Bilhetes por lotes: o 1.º lote (Early Bird) custa metade do preço normal e termina na data indicada.</p></div>' +
+        '<div class="ltabs" role="tablist">' + O.map(function (e, i) { return '<button type="button" role="tab" data-act="tier-tab" data-id="' + e.id + '" aria-selected="' + (i === 0) + '">' + esc(e.cidade) + "</button>"; }).join("") + "</div>" +
+        O.map(function (e, i) { return '<div data-tiers="' + e.id + '"' + (i ? " hidden" : "") + ">" + tiersHTML(e) + "</div>"; }).join("") + "</div></section>" +
+      '<section class="lsec"><div class="wrap"><div class="lhead"><span class="lux__k">GiLF Angola 2026 · Hotel EPIC SANA, Luanda</span><h2>A última edição em números</h2></div>' +
+        '<div class="nums">' + [["7", "painéis"], ["28", "oradores"], ["7", "moderadores"], ["70", "figuras distinguidas"], ["30", "instituições distinguidas"]].map(function (n) { return "<div><b>" + n[0] + "</b><span>" + n[1] + "</span></div>"; }).join("") + "</div>" +
+        '<div class="strip">' + fotos.map(function (f) { return '<img src="img/gala/' + f + '-p.jpg" alt="Gala Prémios Líderes Angola 2026" loading="lazy">'; }).join("") + "</div>" +
+        '<p style="text-align:center;margin-top:18px"><a class="link" href="https://www.gilf-angola.com/galeria.html" target="_blank" rel="noopener">Ver a galeria da Gala 2026 ›</a></p></div></section>' +
+      '<section class="lsec" style="padding-top:0"><div class="wrap"><div class="lband"><div><span class="lux__k">Patrocínio e mesas corporativas</span><h2>Coloque a sua marca no palco do GiLF</h2><p>Pacotes de patrocínio por edição ou para as ' + O.length + " edições: palco, convites VIP, mesa na Gala e presença em todos os canais do GiLF.</p></div>" +
+        '<div class="lux__btns"><a class="btn btn--gold btn--lg" target="_blank" rel="noopener" href="' + wa("Olá! Quero patrocinar o GiLF " + ano + " (" + cid.join(", ") + ").") + '">Quero patrocinar</a><a class="btn btn--ghost btn--lg" href="https://www.gilf-angola.com/indicacoes.html" target="_blank" rel="noopener">Indicar um líder</a></div></div></div></section>';
+  }
+  function promo() {
+    var el = document.getElementById("promo"); if (!el) return;
+    var O = oficiais().filter(function (e) { return ebFim(e); }); if (!O.length) { el.hidden = true; return; }
+    var e = O[0]; el.hidden = false;
+    el.innerHTML = '<div class="wrap promo__in"><span><b>Early Bird −50%</b> · GiLF ' + esc(e.cidade) + " até " + esc(fDia(ebFim(e))) + '</span><a href="#/evento/' + e.id + '">Comprar bilhete ›</a></div>';
+  }
 
   /* ================= cabeçalho ================= */
   function desenharTopo() {
@@ -177,13 +268,13 @@
     var aprovados = ST.grupos.filter(function (g) { return g.estado === "aprovado"; });
     var topo;
     if (ST.user) {
-      topo = '<section class="welcome"><div class="wrap"><h1>Olá, ' + esc((ST.user.nome || "").split(" ")[0] || "bem-vindo") + "</h1>" +
+      topo = blocoGilf(true) + '<section class="welcome"><div class="wrap"><h1>Olá, ' + esc((ST.user.nome || "").split(" ")[0] || "bem-vindo") + "</h1>" +
         (meus.length ? '<div class="sec__head" style="margin-top:18px"><h2>Os seus próximos eventos</h2><a class="link" href="#/conta">Ver todos</a></div>' + grade(meus.slice(0, 4).map(cardEvento))
           : '<p class="muted">Ainda não tem eventos marcados. Explore abaixo e junte-se a um grupo perto de si.</p>') + "</div></section>";
     } else {
       var total = aprovados.reduce(function (a, g) { return a + g.nMembros; }, 0);
-      topo = '<section class="hero"><div class="wrap hero__in"><div>' +
-        "<h1>A plataforma de quem <em>lidera</em> — onde os interesses viram negócios e amizades</h1>" +
+      topo = blocoGilf() + '<section class="hero hero--rede"><div class="wrap hero__in"><div><span class="lux__k" style="color:var(--gold)">GiLF Eventos · a rede</span>' +
+        "<h2 class=\"hero__h\">A plataforma de quem <em>lidera</em>: onde os interesses viram negócios e amizades</h2>" +
         "<p>Encontre grupos de líderes, investidores, empreendedores e da diáspora angolana. Participe em encontros todos os meses, perto de si ou online. O GiLF acontece uma vez por ano; a rede, todos os dias.</p>" +
         '<div class="btns"><button class="btn btn--lg" type="button" data-act="registar">Juntar-me ao GiLF Eventos</button><a class="btn btn--line btn--lg" href="#/procurar">Ver eventos</a></div></div>' +
         '<div class="collage" aria-hidden="true"><div class="c1">' + capa("lideranca", "hero1") + '</div><div class="c2">' + capa("digital", "hero2") + '</div><div class="c3">' + capa("investimento", "hero3") + "</div>" +
@@ -328,17 +419,29 @@
       '<a class="btn btn--line btn--sm" href="#/evento/' + e.id + '/editar">' + ic("edit") + " Editar</a></div></div>" : "";
     var listaP = Array.isArray(ps) ? ps : [];
     document.body.classList.add("has-bar");
-    main.innerHTML = gestao +
+    var lux = e.oficial || e.imagem, eb = ebFim(e);
+    var cabeca = lux ? '<section class="lux lux--ev" style="--bg:url(img/gala/hero.jpg)"><div class="wrap lux__in lux__in--ev"><div class="lux__txt">' +
+        '<span class="lux__k">' + (e.oficial ? "Evento oficial GiLF" : esc(g.nome)) + " · " + esc(e.cidade || "") + "</span><h1>" + esc(e.titulo) + "</h1>" +
+        (e.estado === "cancelado" ? '<div class="status status--mau">Este evento foi cancelado pela organização.</div>' : "") +
+        '<div class="lux__meta"><span>' + ic("cal") + esc(cap1(fLong.format(d))) + "</span><span>" + ic("pin") + esc([e.local, e.cidade].filter(Boolean).join(", ")) + "</span>" + (temaDe(e) ? "<span>" + ic("star") + esc(temaDe(e)) + "</span>" : "") + "</div>" +
+        (passado ? "" : cdHTML(e.inicio)) +
+        '<div class="lux__btns">' + (passado || e.estado !== "publicado" ? "" : '<a class="btn btn--gold btn--lg" href="#" data-scroll="bilhetes">' + (eb ? "Comprar · Early Bird −50%" : "Ver bilhetes") + "</a>") +
+          '<button class="btn btn--ghost btn--lg" type="button" data-act="ics" data-id="' + e.id + '">' + ic("cal") + " Calendário</button></div>" +
+        (eb && !passado ? '<p class="lux__eb">' + ic("clock") + " 1.º lote com 50% de desconto até " + esc(fDia(eb)) + ". Depois, preço normal.</p>" : "") +
+      "</div>" + (e.imagem ? '<div class="lux__card"><img src="' + esc(e.imagem) + '" alt=""><div><b>' + esc(e.cidade) + "</b>" + desdeHTML(e) + "</div></div>" : "") + "</div></section>" : "";
+    var temPac = (e.bilhetes || []).some(function (t) { return t.pacote || t.lote; });
+    main.innerHTML = gestao + cabeca + (lux ? "" :
       '<section class="ehead"><div class="wrap"><div class="small">' + esc(cap1(fLong.format(d))) + "</div><h1>" + esc(e.titulo) + "</h1>" +
         (e.estado === "cancelado" ? '<div class="status status--mau">Este evento foi cancelado pela organização.</div>' : "") +
-        '<div class="host">' + av(orgNome) + '<div><div class="small">Organizado por</div><b>' + esc(orgNome) + "</b>" + (orgs.length ? ' · <a class="link" href="#/grupo/' + esc(g.id) + '">' + esc(g.nome) + "</a>" : "") + "</div></div></div></section>" +
+        '<div class="host">' + av(orgNome) + '<div><div class="small">Organizado por</div><b>' + esc(orgNome) + "</b>" + (orgs.length ? ' · <a class="link" href="#/grupo/' + esc(g.id) + '">' + esc(g.nome) + "</a>" : "") + "</div></div></div></section>") +
       '<section class="ebody"><div class="wrap ebody__in"><div>' +
-        '<div class="ratio" style="border-radius:16px;margin-bottom:22px">' + capa(catEvento(e), e.id, e.oficial) + "</div>" +
+        (lux ? "" : '<div class="ratio" style="border-radius:16px;margin-bottom:22px">' + capa(catEvento(e), e.id, e.oficial, e.imagem, e.imagem ? e.cidade : '') + "</div>") +
+        (temPac ? '<div id="bilhetes" class="evtiers"><h2>Bilhetes e pacotes</h2>' + tiersHTML(e) + (ePago(e) ? '<p class="small" style="margin:12px 0 26px">Pagamento: ' + esc(pagTxt(e)) + ". O bilhete com código QR fica válido depois de a organização confirmar o pagamento.</p>" : "") + "</div>" : "") +
         '<h2>Detalhes</h2><div class="desc">' + esc(e.descricao) + "</div>" +
         (e.link ? '<p style="margin-top:12px"><a class="link" href="' + esc(e.link) + '" target="_blank" rel="noopener">Mais informação ›</a></p>' : "") +
         '<div class="row" style="margin:16px 0 28px">' + (e.certificado ? '<span class="badge badge--line">' + ic("award") + " Com certificado</span>" : "") + '<span class="badge badge--line">' + esc(cat(catEvento(e)).nome) + "</span>" + (e.formato === "online" ? '<span class="badge badge--teal">Online</span>' : "") + "</div>" +
-        ((e.bilhetes || []).length ? '<h2>Bilhetes</h2><div class="box bils" style="margin-bottom:28px">' + e.bilhetes.map(function (t) { var rest = restante(e, t); return '<div class="bil"><div><b>' + esc(t.nome) + "</b>" + (t.descricao ? '<div class="small">' + esc(t.descricao) + "</div>" : "") + '</div><div class="bil__p"><b>' + esc(precoBil(t)) + "</b>" + (rest != null ? '<div class="small">' + (rest ? rest + " restantes" : "Esgotado") + "</div>" : "") + "</div></div>"; }).join("") +
-          (ePago(e) ? '<p class="small" style="margin:12px 0 0">Pagamento por Multicaixa Express ou transferência bancária. O bilhete com código QR fica válido depois de a organização confirmar o pagamento.</p>' : "") + "</div>" : "") +
+        ((e.bilhetes || []).length && !temPac ? '<h2>Bilhetes</h2><div class="box bils" style="margin-bottom:28px">' + bilAtivos(e).map(function (t) { var rest = restante(e, t); return '<div class="bil"><div><b>' + esc(t.nome) + "</b>" + (t.descricao ? '<div class="small">' + esc(t.descricao) + "</div>" : "") + '</div><div class="bil__p"><b>' + esc(precoBil(t, e)) + "</b>" + (rest != null ? '<div class="small">' + (rest ? rest + " restantes" : "Esgotado") + "</div>" : "") + "</div></div>"; }).join("") +
+          (ePago(e) ? '<p class="small" style="margin:12px 0 0">Pagamento: ' + esc(pagTxt(e)) + '. O bilhete com código QR fica válido depois de a organização confirmar o pagamento.</p>' : "") + "</div>" : "") +
         '<div class="box" style="margin-bottom:28px"><h3 style="display:flex;gap:8px;align-items:center">' + ic("users") + ' Reuniões B2B</h3><p class="small" style="margin:0">Ao confirmar, indique o que procura. Antes do evento, a organização sugere-lhe pessoas com quem reunir.</p></div>' +
         '<div class="sec__head"><h2>Participantes (' + e.nConfirmados + ")</h2></div>" +
         (ps === undefined ? carregando() : falhou(ps) || (listaP.length ? '<div class="people" style="margin-bottom:28px">' + listaP.slice(0, 12).map(function (p) { var eu = ST.user && p.id === ST.user.id; var org = orgs.some(function (o) { return o.id === p.id; }); return '<div class="person">' + av(p.nome, "av--l") + "<b>" + esc(p.nome) + "</b>" + (eu ? '<span class="role">Você</span>' : org ? '<span class="role">Organizador</span>' : '<span class="small">' + esc(p.cargo || "Membro") + "</span>") + "</div>"; }).join("") + "</div>" + (e.nConfirmados > 12 ? '<p class="small">E mais ' + (e.nConfirmados - 12) + " pessoas.</p>" : "") : '<div class="empty" style="margin-bottom:28px">Seja o primeiro a confirmar.</div>')) +
@@ -348,14 +451,14 @@
       '</div><aside class="side">' +
         '<a class="box gmini" href="#/grupo/' + esc(g.id) + '" style="display:flex"><div class="ratio">' + capa(g.categoria, g.id) + '</div><div><b style="color:var(--ink)">' + esc(g.nome) + '</b><div class="small">' + g.nMembros + " membros · Grupo público</div></div></a>" +
         '<div class="box facts">' +
-          '<div class="fact">' + ic("clock") + "<div><b>" + esc(cap1(fLong.format(d))) + "</b>" + esc(fHora.format(d)) + " – " + esc(fHora.format(f)) + "</div></div>" +
+          '<div class="fact">' + ic("clock") + "<div><b>" + esc(cap1(fLong.format(d))) + "</b>" + esc(hora(d, tzDe(e))) + " – " + esc(hora(f, tzDe(e))) + (tzDe(e) ? " (hora local)" : "") + "</div></div>" +
           (e.formato === "online" ? '<div class="fact">' + ic("video") + "<div><b>Evento online</b>O link é enviado a quem confirmar.</div></div>"
             : '<div class="fact">' + ic("pin") + "<div><b>" + esc(e.local || "Local a confirmar") + "</b>" + esc(lugarTxt(e)) + '<br><a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/' + encodeURIComponent([e.local, e.endereco, e.cidade].filter(function (x) { return x && x !== "A confirmar"; }).join(", ")) + '">Abrir no mapa</a></div></div>') +
-          '<div class="fact">' + ic("ticket") + "<div><b>" + esc(precoTxt(e)) + "</b>" + (vagas > 0 ? vagas + " lugares disponíveis" : "Esgotado · lista de espera aberta") + (ePago(e) ? "<br>Multicaixa Express ou transferência" : "") + "</div></div>" +
+          '<div class="fact">' + ic("ticket") + "<div><b>" + esc(precoTxt(e)) + "</b>" + (vagas > 0 ? vagas + " lugares disponíveis" : "Esgotado · lista de espera aberta") + (ePago(e) ? "<br>" + esc(pagTxt(e)) : "") + "</div></div>" +
           '<div class="btns"><button class="btn btn--line btn--sm" type="button" data-act="ics" data-id="' + e.id + '">' + ic("cal") + ' Calendário</button><a class="btn btn--line btn--sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(e.titulo + " — " + fLong.format(d) + " · " + location.href) + '">' + ic("share") + " Partilhar</a></div></div>" +
       "</aside></div></section>" +
       (semelhantes.length ? '<section class="sec"><div class="wrap"><h2>Eventos semelhantes</h2>' + grade(semelhantes.map(cardEvento)) + "</div></section>" : "") +
-      '<div class="ebar"><div class="wrap ebar__in"><div class="ebar__l"><span class="when">' + esc(quando(e.inicio)) + "</span><b>" + esc(e.titulo) + '</b></div><div class="ebar__r"><div class="ebar__price"><b>' + esc(precoTxt(e)) + "</b>" + (passado || e.estado !== "publicado" ? "" : vagas > 0 ? vagas + " lugares" : "Esgotado") + "</div>" + acao + "</div></div></div>";
+      '<div class="ebar"><div class="wrap ebar__in"><div class="ebar__l"><span class="when">' + esc(quando(e.inicio, tzDe(e))) + "</span><b>" + esc(e.titulo) + '</b></div><div class="ebar__r"><div class="ebar__price"><b>' + esc(precoTxt(e)) + "</b>" + (passado || e.estado !== "publicado" ? "" : vagas > 0 ? vagas + " lugares" : "Esgotado") + "</div>" + acao + "</div></div></div>";
   }
 
   /* ----- grupo ----- */
@@ -465,8 +568,10 @@
       '<div class="two"><label>Início<input name="hi" type="time" required value="' + hi + '"></label><label>Fim<input name="hf" type="time" required value="' + hf + '"></label></div>' +
       '<div id="evLocal"' + (e && e.formato === "online" ? " hidden" : "") + '><div class="two"><label>Local<input name="local" value="' + esc(e ? e.local : "") + '" placeholder="Nome do espaço"></label><label>Bairro / endereço<input name="endereco" value="' + esc(e ? e.endereco : "") + '" placeholder="Ex.: Talatona"></label></div>' +
         '<label style="margin-top:14px">Cidade<input name="cidade" list="dl-cidades" value="' + esc(e ? (e.cidade === "Online" ? "" : e.cidade) : g && g.cidade !== "Online" ? g.cidade : "") + '"></label></div>' +
-      '<label>Lugares (total do evento)<input name="vagas" type="number" min="1" max="20000" value="' + (e ? e.vagas : 40) + '" required></label>' +
-      '<fieldset class="bilfs"><legend>Bilhetes</legend><p class="hint">Sem tipos de bilhete, o evento é gratuito. Preço vazio = "sob consulta" (o valor é indicado ao confirmar o pagamento); 0 = gratuito. Quantidade vazia = sem limite próprio.</p><div id="bilRows">' +
+      '<div class="two"><label>Lugares (total do evento)<input name="vagas" type="number" min="1" max="20000" value="' + (e ? e.vagas : 40) + '" required></label>' +
+        '<label>Moeda dos bilhetes<select name="moeda">' + [["AOA", "Kwanza (Kz)"], ["EUR", "Euro (€)"], ["AED", "Dirham (AED)"], ["USD", "Dólar (US$)"]].map(function (o) { return '<option value="' + o[0] + '"' + ((e ? e.moeda : "AOA") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label></div>" +
+      '<label>Imagem de capa (endereço, opcional)<input name="imagem" value="' + esc(e ? e.imagem || "" : "") + '" placeholder="https://… ou img/…"></label>' +
+      '<fieldset class="bilfs"><legend>Bilhetes</legend><p class="hint">Sem tipos de bilhete, o evento é gratuito. Preço vazio = "sob consulta"; 0 = gratuito. Quantidade vazia = sem limite próprio. <b>Lotes:</b> dê o mesmo «Pacote» a vários bilhetes (ex.: Early Bird e Normal) e indique as datas «À venda de / até»; fora dessas datas o lote não se vende e o site mostra o preço normal riscado.</p><div id="bilRows">' +
         ((e && (e.bilhetes || []).length) ? e.bilhetes : (e && e.preco > 0) ? [{ id: "geral", nome: "Geral", preco: e.preco }] : []).map(linhaBilhete).join("") +
       '</div><button class="btn btn--line btn--sm" type="button" data-act="bil-add">' + ic("plus") + " Tipo de bilhete</button></fieldset>" +
       '<label>Descrição<textarea name="descricao" required minlength="20" maxlength="5000" placeholder="O que vai acontecer, para quem é e o que levar">' + esc(e ? e.descricao : "") + "</textarea></label>" +
@@ -481,7 +586,9 @@
     t = t || {};
     return '<div class="bilrow"><input type="hidden" name="b_id" value="' + esc(t.id || "") + '"><label>Nome<input name="b_nome" maxlength="40" value="' + esc(t.nome || "") + '" placeholder="Ex.: Normal, VIP, Estudante"></label>' +
       '<label>Preço (Kz)<input name="b_preco" type="number" min="0" step="100" value="' + (t.preco == null ? "" : t.preco) + '"></label><label>Quantidade<input name="b_lot" type="number" min="1" value="' + (t.lotacao == null ? "" : t.lotacao) + '"></label>' +
-      '<label class="bilrow__d">Descrição<input name="b_desc" maxlength="120" value="' + esc(t.descricao || "") + '" placeholder="Opcional"></label><button class="btn btn--line btn--sm danger" type="button" data-act="bil-del" aria-label="Remover este tipo de bilhete">' + ic("trash") + "</button></div>";
+      '<label class="bilrow__d">Descrição<input name="b_desc" maxlength="120" value="' + esc(t.descricao || "") + '" placeholder="Opcional"></label>' +
+      '<label>Pacote<input name="b_pac" maxlength="40" value="' + esc(t.pacote || "") + '" placeholder="Ex.: Gala & Jantar"></label><label>Lote<input name="b_lote" maxlength="40" value="' + esc(t.lote || "") + '" placeholder="Ex.: Early Bird −50%"></label>' +
+      '<label>À venda de<input name="b_desde" type="date" value="' + esc(t.desde || "") + '"></label><label>até<input name="b_ate" type="date" value="' + esc(t.ate || "") + '"></label><button class="btn btn--line btn--sm danger" type="button" data-act="bil-del" aria-label="Remover este tipo de bilhete">' + ic("trash") + "</button></div>";
   }
   function ligarFormEvento() { var fmt = document.getElementById("evFmt"); if (fmt) fmt.addEventListener("change", function () { document.getElementById("evLocal").hidden = fmt.value === "online"; }); }
   function pgNovoEvento(gid) {
@@ -505,15 +612,15 @@
     var soma = function (a) { return a.reduce(function (x, i) { return x + (i.valor || 0); }, 0); };
     var pagos = conf.filter(function (i) { return i.pagamento === "pago"; }), porPagar = conf.filter(function (i) { return i.pagamento === "pendente"; });
     var camAberta = !!scan;
-    main.innerHTML = '<div class="wrap" style="padding:26px 0 50px"><div class="small"><a class="link" href="#/evento/' + e.id + '">' + esc(e.titulo) + "</a> · " + esc(quando(e.inicio)) + "</div><h1>Inscrições e check-in</h1>" +
+    main.innerHTML = '<div class="wrap" style="padding:26px 0 50px"><div class="small"><a class="link" href="#/evento/' + e.id + '">' + esc(e.titulo) + "</a> · " + esc(quando(e.inicio, tzDe(e))) + "</div><h1>Inscrições e check-in</h1>" +
       '<div class="stats"><div class="stat"><b>' + conf.length + "</b><span>confirmados de " + e.vagas + '</span></div><div class="stat"><b>' + pres.length + '</b><span>presentes</span></div><div class="stat"><b>' + esp.length + '</b><span>em lista de espera</span></div><div class="stat"><b>' + Math.max(0, e.vagas - conf.length) + "</b><span>lugares livres</span></div>" +
-        (ePago(e) ? '<div class="stat stat--ok"><b>' + esc(kz(soma(pagos))) + "</b><span>recebido · " + pagos.length + ' bilhetes pagos</span></div><div class="stat stat--gold"><b>' + esc(kz(soma(porPagar))) + "</b><span>por receber · " + porPagar.length + " reservas</span></div>" : "") + "</div>" +
+        (ePago(e) ? '<div class="stat stat--ok"><b>' + esc(kz(soma(pagos), e.moeda)) + "</b><span>recebido · " + pagos.length + ' bilhetes pagos</span></div><div class="stat stat--gold"><b>' + esc(kz(soma(porPagar), e.moeda)) + "</b><span>por receber · " + porPagar.length + " reservas</span></div>" : "") + "</div>" +
       '<div class="box checkin"><h2 style="font-size:1.15rem">Check-in à entrada</h2><form class="cform" data-form="checkin" data-id="' + e.id + '"><input name="codigo" required placeholder="Código do bilhete (ex.: GE-AB12CD)" aria-label="Código do bilhete" autocomplete="off" style="text-transform:uppercase"><button class="btn" type="submit">' + ic("check") + ' Registar</button><button class="btn btn--line" type="button" data-act="camera" data-id="' + e.id + '">' + ic("qr") + " Ler QR</button></form>" +
         '<div id="camBox"' + (camAberta ? "" : " hidden") + '><video id="cam" playsinline muted></video><button class="btn btn--line btn--sm" type="button" data-act="parar-camera">Parar câmara</button></div><div id="ciMsg" aria-live="polite"></div></div>' +
       '<div class="sec__head" style="margin-top:26px"><h2>Lista (' + L.length + ')</h2><div class="btns"><input class="search-in" id="gF" type="search" placeholder="Procurar nome, telefone, código" value="' + esc(q.f || "") + '" aria-label="Procurar">' +
         (ePago(e) ? '<select class="search-in" id="gP" aria-label="Filtrar por pagamento"><option value="">Todos os pagamentos</option>' + [["pendente", "Por pagar"], ["pago", "Pagos"], ["gratis", "Gratuitos"]].map(function (o) { return '<option value="' + o[0] + '"' + (q.p === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" : "") + '<button class="btn btn--line btn--sm" type="button" data-act="csv-insc" data-id="' + e.id + '">' + ic("download") + " Exportar CSV</button></div></div>" +
       (lista === undefined ? carregando() : falhou(lista) || (vis.length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Presente</th><th>Nome</th><th>Contacto</th><th>Estado</th><th>Bilhete</th><th>Pagamento</th><th>Código</th><th class="hide-s">Procura</th></tr></thead><tbody>' +
-        vis.map(function (i) { return '<tr><td><input type="checkbox" aria-label="Presente: ' + esc(i.nome) + '" data-pres="' + esc(i.id) + '"' + (i.check_in_em ? " checked" : "") + (i.estado !== "confirmado" || i.pagamento === "pendente" ? " disabled" : "") + "></td><td><b>" + esc(i.nome) + '</b><div class="small">' + esc([i.cargo, i.organizacao].filter(Boolean).join(" · ")) + "</div></td><td>" + (i.telefone ? '<a class="link" target="_blank" rel="noopener" href="' + wa("Olá " + String(i.nome).split(" ")[0] + ", sobre o evento «" + e.titulo + "»: ", i.telefone) + '">' + esc(i.telefone) + "</a><br>" : "") + '<span class="small">' + esc(i.email || "") + "</span></td><td>" + (i.estado === "confirmado" ? '<span class="badge badge--ok">Confirmado</span>' : '<span class="badge badge--line">Espera</span>') + "</td><td>" + esc(i.tipo_bilhete || "Geral") + '<div class="small">' + (i.valor ? esc(kz(i.valor)) : i.pagamento === "gratis" ? "Grátis" : "Sob consulta") + "</div></td><td>" + celulaPagamento(i, e) + '</td><td class="code">' + esc(i.codigo) + '</td><td class="hide-s small">' + esc(i.objectivo || "") + (i.quer_b2b ? " · B2B" : "") + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="empty">Ainda sem inscrições.</div>')) + "</div>";
+        vis.map(function (i) { return '<tr><td><input type="checkbox" aria-label="Presente: ' + esc(i.nome) + '" data-pres="' + esc(i.id) + '"' + (i.check_in_em ? " checked" : "") + (i.estado !== "confirmado" || i.pagamento === "pendente" ? " disabled" : "") + "></td><td><b>" + esc(i.nome) + '</b><div class="small">' + esc([i.cargo, i.organizacao].filter(Boolean).join(" · ")) + "</div></td><td>" + (i.telefone ? '<a class="link" target="_blank" rel="noopener" href="' + wa("Olá " + String(i.nome).split(" ")[0] + ", sobre o evento «" + e.titulo + "»: ", i.telefone) + '">' + esc(i.telefone) + "</a><br>" : "") + '<span class="small">' + esc(i.email || "") + "</span></td><td>" + (i.estado === "confirmado" ? '<span class="badge badge--ok">Confirmado</span>' : '<span class="badge badge--line">Espera</span>') + "</td><td>" + esc(i.tipo_bilhete || "Geral") + '<div class="small">' + (i.valor ? esc(kz(i.valor, e.moeda)) : i.pagamento === "gratis" ? "Grátis" : "Sob consulta") + "</div></td><td>" + celulaPagamento(i, e) + '</td><td class="code">' + esc(i.codigo) + '</td><td class="hide-s small">' + esc(i.objectivo || "") + (i.quer_b2b ? " · B2B" : "") + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="empty">Ainda sem inscrições.</div>')) + "</div>";
     if (camAberta && scan.stream) { var v = document.getElementById("cam"); v.srcObject = scan.stream; v.play().catch(function () {}); scan.video = v; }
     var gp = document.getElementById("gP"); if (gp) gp.addEventListener("change", function () { q.p = gp.value; location.hash = "#/gerir/" + eid + qsBuild(copia(q)); });
     var gf = document.getElementById("gF"); if (gf) gf.addEventListener("input", function () { q.f = gf.value; history.replaceState(null, "", "#/gerir/" + eid + qsBuild(copia(q))); pgGerir(eid, q); var n = document.getElementById("gF"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
@@ -577,9 +684,9 @@
         (prox.length ? prox.map(function (e) {
           var r = rsvp(e.id), ok = r.estado === "confirmado", porPagar = ok && r.pagamento === "pendente", valido = ok && !porPagar;
           var badge = !ok ? '<span class="badge badge--line">Lista de espera</span>' : porPagar ? '<span class="badge badge--gold">Por pagar</span>' : r.pagamento === "pago" ? '<span class="badge badge--ok">' + ic("check") + " Pago</span>" : '<span class="badge badge--ok">Confirmado</span>';
-          return '<div class="ticket"><a class="ratio" href="#/evento/' + e.id + '">' + capa(catEvento(e), e.id, e.oficial) + "</a><div>" + badge +
-            '<div class="when" style="margin-top:6px">' + esc(quando(e.inicio)) + '</div><h3 style="margin:2px 0"><a href="#/evento/' + e.id + '">' + esc(e.titulo) + '</a></h3><div class="small">' + esc(lugarTxt(e)) + "</div>" +
-            ((r.tipo || r.valor) ? '<div class="small"><b>' + esc(r.tipo || "Geral") + "</b>" + (r.valor ? " · " + esc(kz(r.valor)) : "") + "</div>" : "") +
+          return '<div class="ticket"><a class="ratio" href="#/evento/' + e.id + '">' + capa(catEvento(e), e.id, e.oficial, e.imagem, e.imagem ? e.cidade : '') + "</a><div>" + badge +
+            '<div class="when" style="margin-top:6px">' + esc(quando(e.inicio, tzDe(e))) + '</div><h3 style="margin:2px 0"><a href="#/evento/' + e.id + '">' + esc(e.titulo) + '</a></h3><div class="small">' + esc(lugarTxt(e)) + "</div>" +
+            ((r.tipo || r.valor) ? '<div class="small"><b>' + esc(r.tipo || "Geral") + "</b>" + (r.valor ? " · " + esc(kz(r.valor, e.moeda)) : "") + "</div>" : "") +
             '<div class="code" style="margin:6px 0">' + esc(r.codigo) + "</div>" +
             (porPagar && r.expira ? '<div class="small">Pague até ' + esc(fCurta.format(dt(r.expira)) + " " + fHora.format(dt(r.expira))) + "</div>" : "") +
             '<div class="btns">' + (porPagar ? '<button class="btn btn--sm" type="button" data-act="pagar" data-id="' + e.id + '">' + ic("ticket") + " Pagar</button>" : "") + '<button class="btn btn--line btn--sm" type="button" data-act="ics" data-id="' + e.id + '">Calendário</button><button class="btn btn--line btn--sm" type="button" data-act="cancelar" data-id="' + e.id + '">Cancelar</button></div></div>' +
@@ -610,7 +717,7 @@
         '<div class="sec__head" style="margin-top:26px"><h2>Grupos por aprovar (' + pend.length + ")</h2></div>" +
         (G === undefined ? carregando() : pend.length ? pend.map(linhaGrupoPendente).join("") : '<div class="empty">Nenhum grupo à espera de aprovação.</div>') +
         '<div class="sec__head" style="margin-top:26px"><h2>Próximos eventos</h2><a class="btn btn--sm" href="#/admin/novo-evento">' + ic("plus") + " Novo evento</a></div>" +
-        (prox.length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Data</th><th>Evento</th><th>Inscritos</th><th></th></tr></thead><tbody>' + prox.map(function (e) { return "<tr><td>" + esc(quando(e.inicio)) + '</td><td><a class="link" href="#/evento/' + e.id + '">' + esc(e.titulo) + '</a><div class="small">' + esc((grupo(e.grupo) || {}).nome || "") + "</div></td><td>" + e.nConfirmados + " / " + e.vagas + '</td><td><a class="btn btn--line btn--sm" href="#/gerir/' + e.id + '">Inscrições</a></td></tr>'; }).join("") + "</tbody></table></div>" : '<div class="empty">Sem eventos marcados.</div>');
+        (prox.length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Data</th><th>Evento</th><th>Inscritos</th><th></th></tr></thead><tbody>' + prox.map(function (e) { return "<tr><td>" + esc(quando(e.inicio, tzDe(e))) + '</td><td><a class="link" href="#/evento/' + e.id + '">' + esc(e.titulo) + '</a><div class="small">' + esc((grupo(e.grupo) || {}).nome || "") + "</div></td><td>" + e.nConfirmados + " / " + e.vagas + '</td><td><a class="btn btn--line btn--sm" href="#/gerir/' + e.id + '">Inscrições</a></td></tr>'; }).join("") + "</tbody></table></div>" : '<div class="empty">Sem eventos marcados.</div>');
     } else if (sub === "grupos") {
       var GG = need("admin:grupos", API.adminGrupos), est = q.e || "", f = (q.f || "").toLowerCase();
       var lg = Array.isArray(GG) ? GG.filter(function (g) { return (!est || g.estado === est) && (!f || (g.nome + " " + g.cidade).toLowerCase().indexOf(f) >= 0); }) : [];
@@ -661,7 +768,7 @@
           '<div class="box chartbox"><h3>Receita confirmada por dia · últimos 30 dias</h3>' + grafico(V.por_dia || []) + "</div>" +
           '<h2 style="margin-top:26px">Por evento</h2>' +
           (activos.length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Evento</th><th>Vendidos</th><th>Pagos</th><th>Por pagar</th><th>Receita</th><th>Por receber</th><th class="hide-s">Presenças</th><th></th></tr></thead><tbody>' +
-            activos.map(function (x) { return '<tr><td><a class="link" href="#/evento/' + esc(x.id) + '">' + esc(x.titulo) + '</a><div class="small">' + esc(fCurta.format(dt(x.inicio))) + "</div></td><td>" + x.vendidos + " / " + x.vagas + "</td><td>" + x.pagos + "</td><td>" + x.por_pagar + '</td><td class="num">' + esc(kz(x.receita)) + '</td><td class="num">' + esc(kz(x.pendente)) + '</td><td class="hide-s">' + x.presencas + '</td><td><a class="btn btn--line btn--sm" href="#/gerir/' + esc(x.id) + '">Gerir</a></td></tr>'; }).join("") + "</tbody></table></div>" : '<div class="empty">Ainda sem vendas.</div>') +
+            activos.map(function (x) { return '<tr><td><a class="link" href="#/evento/' + esc(x.id) + '">' + esc(x.titulo) + '</a><div class="small">' + esc(fCurta.format(dt(x.inicio))) + "</div></td><td>" + x.vendidos + " / " + x.vagas + "</td><td>" + x.pagos + "</td><td>" + x.por_pagar + '</td><td class="num">' + esc(kz(x.receita, (evento(x.id) || {}).moeda)) + '</td><td class="num">' + esc(kz(x.pendente, (evento(x.id) || {}).moeda)) + '</td><td class="hide-s">' + x.presencas + '</td><td><a class="btn btn--line btn--sm" href="#/gerir/' + esc(x.id) + '">Gerir</a></td></tr>'; }).join("") + "</tbody></table></div>" : '<div class="empty">Ainda sem vendas.</div>') +
           '<div class="two2" style="margin-top:26px"><div><h2>Por tipo de bilhete</h2>' +
             ((V.por_tipo || []).length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Tipo</th><th>Vendidos</th><th>Receita</th></tr></thead><tbody>' + V.por_tipo.map(function (x) { return "<tr><td>" + esc(x.tipo) + "</td><td>" + x.vendidos + '</td><td class="num">' + esc(kz(x.receita)) + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="empty">Sem dados.</div>') +
           "</div><div><h2>Por método de pagamento</h2>" +
@@ -757,25 +864,27 @@
   }
   function precisaConta(depois) { if (ST.user) return true; abrirConta("registar", depois || null); return false; }
 
-  function abrirParticipar(e) {
-    var g = grupo(e.grupo) || {}, full = cheio(e), B = e.bilhetes || [], prim = -1;
+  function abrirParticipar(e, pre) {
+    var g = grupo(e.grupo) || {}, full = cheio(e), B = bilAtivos(e), prim = -1, NORM = {};
+    pacotes(e).forEach(function (p) { NORM[p.t.id] = p.normal; });
+    B.forEach(function (t, i) { if (pre && t.id === pre && restante(e, t) !== 0) prim = i; });
     B.forEach(function (t, i) { if (prim < 0 && restante(e, t) !== 0) prim = i; });
     var tipos = B.length ? '<fieldset class="tipos"><legend>Tipo de bilhete</legend>' + B.map(function (t, i) {
       var rest = restante(e, t), esg = rest === 0;
       return '<label class="tipo' + (esg ? " tipo--off" : "") + '"><input type="radio" name="tipo" value="' + esc(t.id) + '"' + (esg ? " disabled" : "") + (i === prim ? " checked" : "") + ' required>' +
-        '<span class="tipo__n"><b>' + esc(t.nome) + "</b>" + (t.descricao ? "<small>" + esc(t.descricao) + "</small>" : "") + '</span><span class="tipo__p"><b>' + esc(precoBil(t)) + "</b>" + (rest != null ? "<small>" + (esg ? "Esgotado" : rest + " restantes") + "</small>" : "") + "</span></label>";
+        '<span class="tipo__n"><b>' + esc(t.pacote || t.nome) + "</b>" + (t.lote ? '<small class="tipo__lote">' + esc(t.lote) + (t.ate ? " · até " + esc(fDia(t.ate)) : "") + "</small>" : "") + (t.descricao ? "<small>" + esc(t.descricao) + "</small>" : "") + '</span><span class="tipo__p">' + (NORM[t.id] ? "<s>" + esc(kz(NORM[t.id], e.moeda)) + "</s>" : "") + "<b>" + esc(precoBil(t, e)) + "</b>" + (rest != null ? "<small>" + (esg ? "Esgotado" : rest + " restantes") + "</small>" : "") + "</span></label>";
     }).join("") + "</fieldset>" : "";
     var prazo = (ST.pagamento && ST.pagamento.prazo_horas) || 48;
-    abrir('<h2 id="mTitle">' + (full ? "Entrar na lista de espera" : ePago(e) ? "Comprar bilhete" : "Confirmar participação") + '</h2><p class="small">' + esc(e.titulo) + " · " + esc(quando(e.inicio)) + "</p>" +
+    abrir('<h2 id="mTitle">' + (full ? "Entrar na lista de espera" : ePago(e) ? "Comprar bilhete" : "Confirmar participação") + '</h2><p class="small">' + esc(e.titulo) + " · " + esc(quando(e.inicio, tzDe(e))) + "</p>" +
       '<form class="form" data-form="participar" data-id="' + e.id + '">' + tipos +
       '<label>O que procura neste evento?<select name="objectivo"><option>Networking</option><option>Encontrar investidores</option><option>Encontrar clientes</option><option>Encontrar parceiros ou fornecedores</option><option>Emprego ou talento</option><option>Aprender</option></select></label>' +
       '<label class="check"><input type="checkbox" name="b2b" checked> Quero sugestões de reuniões B2B</label>' +
       (!souMembro(g.id) ? '<p class="note">Ao participar junta-se também ao grupo <b>' + esc(g.nome) + "</b>.</p>" : "") +
-      (ePago(e) && !full ? '<p class="note">O lugar fica reservado por ' + prazo + " horas. No passo seguinte recebe os dados para pagar por Multicaixa Express ou transferência. O bilhete com QR fica válido quando a organização confirmar o pagamento.</p>" : "") +
+      (ePago(e) && !full ? '<p class="note">O lugar fica reservado por ' + prazo + " horas. No passo seguinte recebe os dados para pagar (" + esc(pagTxt(e)) + "). O bilhete com QR fica válido quando a organização confirmar o pagamento.</p>" : "") +
       '<button class="btn btn--lg btn--block" type="submit">' + (full ? "Entrar na lista de espera" : ePago(e) ? "Reservar bilhete" : "Confirmar") + "</button></form>");
   }
   function instrucoesPagamento(e, r, nova) {
-    var P = ST.pagamento || {}, valor = r.valor > 0 ? kz(r.valor) : "A indicar pela organização";
+    var P = ST.pagamento || {}, valor = r.valor > 0 ? kz(r.valor, e.moeda) : "A indicar pela organização";
     var msg = "Comprovativo de pagamento — GiLF Eventos\n\nEvento: " + e.titulo + "\nBilhete: " + (r.tipo || "Geral") + "\nValor: " + valor + "\nCódigo da reserva: " + r.codigo + "\nNome: " + (ST.user ? ST.user.nome : "") + "\n\n(anexe aqui o comprovativo)";
     var temDados = P.mcx || P.iban;
     abrir('<div class="okmark okmark--gold">' + ic("ticket") + '</div><h2 id="mTitle">' + (nova ? "Reserva feita: falta pagar" : "Pagar bilhete") + "</h2>" +
@@ -795,7 +904,7 @@
     var msg = (ok ? "Confirmo a minha participação" : "Inscrevi-me na lista de espera") + " — GiLF Eventos\n\n" + e.titulo + "\n" + fLong.format(d) + ", " + fHora.format(d) + "\n" + lugarTxt(e) + "\n\nNome: " + (ST.user ? ST.user.nome : "") + "\nCódigo: " + r.codigo;
     abrir('<div class="okmark">' + ic("check") + '</div><h2 id="mTitle">' + (ok ? "Vai participar!" : "Está na lista de espera") + "</h2>" +
       '<p class="small">' + (ok ? "O bilhete fica em «Os meus eventos». Mostre o código QR à entrada." : "Se alguém cancelar, o lugar passa automaticamente para si e aparece em «Os meus eventos»." + (ePago(e) ? " Nessa altura recebe os dados para pagar." : "")) + "</p>" +
-      (ok ? '<div style="display:flex;gap:14px;align-items:center;margin:14px 0"><div class="qr" data-qr="' + esc(r.codigo + "|" + e.id) + '"></div><div><div class="code">' + esc(r.codigo) + '</div><div class="small">' + esc((r.tipo ? r.tipo + " · " : "") + quando(e.inicio)) + "</div></div></div>" : '<p class="code">' + esc(r.codigo) + "</p>") +
+      (ok ? '<div style="display:flex;gap:14px;align-items:center;margin:14px 0"><div class="qr" data-qr="' + esc(r.codigo + "|" + e.id) + '"></div><div><div class="code">' + esc(r.codigo) + '</div><div class="small">' + esc((r.tipo ? r.tipo + " · " : "") + quando(e.inicio, tzDe(e))) + "</div></div></div>" : '<p class="code">' + esc(r.codigo) + "</p>") +
       '<div class="btns"><a class="btn btn--wa" target="_blank" rel="noopener" href="' + wa(msg) + '">Enviar à organização</a><button class="btn btn--line" type="button" data-act="ics" data-id="' + e.id + '">Calendário</button></div>');
   }
   function desenharQRs(root) {
@@ -813,17 +922,19 @@
 
   /* ================= cliques ================= */
   document.addEventListener("click", function (ev) {
-    var t = ev.target.closest("[data-act],[data-close],[data-go],[data-goto]");
+    var t = ev.target.closest("[data-act],[data-close],[data-go],[data-goto],[data-scroll]");
     if (!t) { var m = document.getElementById("meMenu"); if (m && !ev.target.closest(".me")) m.classList.remove("on"); if (ev.target === modal) fechar(); return; }
     if (t.hasAttribute("data-close")) return fechar();
     if (t.dataset.go) { location.hash = t.dataset.go; return; }
     if (t.dataset.goto) { ev.preventDefault(); var alvo = t.dataset.goto; if (location.hash !== "#/" && location.hash !== "") { location.hash = "#/"; setTimeout(function () { var el = document.getElementById(alvo); if (el) el.scrollIntoView(); }, 80); } else { var el2 = document.getElementById(alvo); if (el2) el2.scrollIntoView({ behavior: "smooth" }); } return; }
+    if (t.dataset.scroll) { ev.preventDefault(); var sc = document.getElementById(t.dataset.scroll); if (sc) sc.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     var a = t.dataset.act, id = t.dataset.id;
+    if (a === "tier-tab") { document.querySelectorAll("[data-act=tier-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b === t)); }); document.querySelectorAll("[data-tiers]").forEach(function (x) { x.hidden = x.getAttribute("data-tiers") !== id; }); return; }
     if (t.tagName === "A") ev.preventDefault();
     if (a === "menu") { var mm = document.getElementById("meMenu"); mm.classList.toggle("on"); t.setAttribute("aria-expanded", mm.classList.contains("on")); return; }
     if (a === "entrar" || a === "registar" || a === "recuperar") { var then = t.dataset.then; abrirConta(a, then ? function () { location.hash = then; render(); } : undefined); return; }
     if (a === "sair") { acao(function () { return API.sair(); }, "Sessão terminada", [""]).then(function () { location.hash = "#/"; }).catch(function () {}); return; }
-    if (a === "participar") { var e = evento(id); if (!precisaConta(function () { abrirParticipar(e); })) return; return abrirParticipar(e); }
+    if (a === "participar") { var e = evento(id), tp = t.dataset.tipo; if (!precisaConta(function () { abrirParticipar(e, tp); })) return; return abrirParticipar(e, tp); }
     if (a === "cancelar") { if (!confirm("Cancelar a participação? O lugar passa para a próxima pessoa da lista de espera.")) return; acao(function () { return API.cancelar(id); }, "Participação cancelada", ["part:" + id]).catch(function () {}); return; }
     if (a === "juntar") { var fazer = function () { return acao(function () { return API.juntar(id); }, "Bem-vindo ao grupo!", ["memb:" + id]).catch(function () {}); }; if (!precisaConta(fazer)) return; fazer(); return; }
     if (a === "sair-grupo") { if (!confirm("Sair deste grupo?")) return; acao(function () { return API.sairGrupo(id); }, "Saiu do grupo", ["memb:" + id]).catch(function () {}); return; }
@@ -910,13 +1021,17 @@
         var online = val("formato") === "online", gid = val("grupo") || f.dataset.g, g = grupo(gid) || {};
         var ini = new Date(val("data") + "T" + val("hi")), fimD = new Date(val("data") + "T" + val("hf"));
         var dados = { titulo: val("titulo"), inicio: ini.toISOString(), fim: fimD.toISOString(), formato: val("formato"), local: online ? "" : val("local") || "A confirmar", endereco: online ? "" : val("endereco"),
-          cidade: online ? "Online" : val("cidade") || (g.cidade !== "Online" ? g.cidade : ""), vagas: Number(val("vagas")) || 40, descricao: val("descricao"), link: val("link"), certificado: !!fd.get("certificado") };
-        var bn = fd.getAll("b_nome"), bp = fd.getAll("b_preco"), bl = fd.getAll("b_lot"), bd = fd.getAll("b_desc"), bi = fd.getAll("b_id"), usados = {};
+          cidade: online ? "Online" : val("cidade") || (g.cidade !== "Online" ? g.cidade : ""), vagas: Number(val("vagas")) || 40, descricao: val("descricao"), link: val("link"), certificado: !!fd.get("certificado"), moeda: val("moeda") || "AOA", imagem: val("imagem") };
+        var bn = fd.getAll("b_nome"), bp = fd.getAll("b_preco"), bl = fd.getAll("b_lot"), bd = fd.getAll("b_desc"), bi = fd.getAll("b_id"), bpac = fd.getAll("b_pac"), blo = fd.getAll("b_lote"), bde = fd.getAll("b_desde"), bat = fd.getAll("b_ate"), usados = {};
         dados.bilhetes = [];
         bn.forEach(function (n, x) {
           n = String(n).trim(); if (!n) return;
           var bid = String(bi[x] || "").trim() || slugJs(n), k2 = 2, base = bid; while (usados[bid]) bid = base + "-" + k2++; usados[bid] = 1;
           dados.bilhetes.push({ id: bid, nome: n, preco: String(bp[x]).trim() === "" ? null : Math.max(0, Number(bp[x])), lotacao: String(bl[x]).trim() === "" ? null : Math.max(1, Number(bl[x])), descricao: String(bd[x] || "").trim() });
+          var tb = dados.bilhetes[dados.bilhetes.length - 1];
+          if (String(bpac[x] || "").trim()) tb.pacote = String(bpac[x]).trim();
+          if (String(blo[x] || "").trim()) tb.lote = String(blo[x]).trim();
+          if (bde[x]) tb.desde = String(bde[x]); if (bat[x]) tb.ate = String(bat[x]);
         });
         var nums = dados.bilhetes.map(function (t) { return t.preco; }).filter(function (v) { return v != null; });
         dados.preco = !dados.bilhetes.length ? 0 : nums.length ? Math.min.apply(null, nums) : null;
@@ -938,6 +1053,7 @@
     if (seg[0] !== "gerir") pararCamera();
     document.body.classList.remove("has-bar");
     var mm = document.getElementById("meMenu"); if (mm) mm.classList.remove("on");
+    promo(); setTimeout(tickCd, 0);
     switch (seg[0]) {
       case "": pgInicio(); break;
       case "procurar": pgProcurar(q); break;
