@@ -421,3 +421,10 @@ body.busy .btn { pointer-events: none; opacity: .7; }
 .chart__tip { position: absolute; top: 0; width: 180px; background: var(--ink); color: var(--bg); font-size: .78rem; padding: 6px 8px; border-radius: 8px; pointer-events: none; text-align: center; }
 .stats .stat--ok b, .stats .stat--gold b { font-size: clamp(1.15rem, 2.2vw, 1.5rem); white-space: nowrap; }
 .band--alt { background: linear-gradient(120deg, #0f1d2e, #1f3b5a); }
+.how__c { display: block; padding: 22px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); }
+.how__c .ill { width: 56px; height: 56px; border-radius: 16px; background: var(--brand-l); color: var(--brand); display: grid; place-items: center; margin-bottom: 14px; }
+.how__c h3 { color: var(--brand); }
+.incl { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.incl li { display: flex; gap: 10px; align-items: flex-start; }
+.incl li .ic { color: var(--brand); flex: none; margin-top: 2px; }
+.how__c .btn { display: inline-flex; width: auto; }
