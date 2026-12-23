@@ -155,14 +155,14 @@
     var r = document.getElementById("topR");
     if (ST.user) {
       r.innerHTML = '<a class="iconbtn" href="#/procurar" aria-label="Pesquisar">' + ic("search") + "</a>" +
-        (isAdmin() ? '<a class="tlink tlink--hide" href="#/admin">' + ic("shield") + " Administração</a>" : '<a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a>') +
+        (isAdmin() ? '<a class="tlink tlink--hide" href="#/admin">' + ic("shield") + " Administração</a>" : '<a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a>') + '<a class="tlink tlink--hide" href="#/organizar">Organizar evento</a>' +
         '<div class="me"><button class="me__btn" type="button" data-act="menu" aria-label="Menu da conta" aria-expanded="false" aria-controls="meMenu">' + av(ST.user.nome || ST.user.email) + "</button>" +
         '<div class="menu" id="meMenu"><div style="padding:8px 12px"><b>' + esc(ST.user.nome || ST.user.email) + '</b><div class="small">' + pontos() + " pontos de liderança</div></div><hr>" +
         '<a href="#/conta">Os meus eventos</a><a href="#/conta?tab=grupos">Os meus grupos</a><a href="#/criar-grupo">Criar grupo</a><a href="#/conta?tab=perfil">Perfil</a>' +
         (isAdmin() ? '<hr><a href="#/admin">Administração</a>' : "") + '<hr><button type="button" data-act="sair">Sair</button></div></div>';
     } else {
       r.innerHTML = '<a class="iconbtn" href="#/procurar" aria-label="Pesquisar">' + ic("search") + "</a>" +
-        '<a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a><button class="tlink" style="border:0;background:none" type="button" data-act="entrar">Entrar</button>' +
+        '<a class="tlink tlink--hide" href="#/organizar">Organizar evento</a><a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a><button class="tlink" style="border:0;background:none" type="button" data-act="entrar">Entrar</button>' +
         '<button class="btn btn--sm" type="button" data-act="registar">Registar</button>';
     }
   }
@@ -202,7 +202,41 @@
         '<a href="#/criar-grupo"><div class="ill">' + ic("plus") + '</div><h3>Crie um grupo</h3><p class="small" style="margin:0">Lidere a comunidade da sua cidade ou sector, com o apoio da Luadeira e da marca GiLF.</p></a></div></div></section>' +
       '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Cidades</h2></div><div class="cities">' +
         D.cidades.map(function (c, i) { var n = ev.filter(function (e) { return e.cidade === c; }).length; return '<a class="city" href="#/procurar?cidade=' + encodeURIComponent(c) + '">' + capa(D.categorias[i % D.categorias.length].id, "city" + c) + "<span>" + esc(c) + "<small>" + n + (n === 1 ? " evento" : " eventos") + "</small></span></a>"; }).join("") + "</div></div></section>" +
-      '<section class="sec"><div class="wrap"><div class="band"><div><h2>Leve o GiLF à sua cidade</h2><p>Crie um grupo e organize encontros com o apoio da Luadeira Digital Angola: inscrições, check-in por QR, lista de espera e ligação aos parceiros do GiLF.</p></div><a class="btn btn--lg" href="#/criar-grupo">Criar um grupo</a></div></div></section>';
+      '<section class="sec"><div class="wrap"><div class="band"><div><h2>Leve o GiLF à sua cidade</h2><p>Crie um grupo e organize encontros com o apoio da Luadeira Digital Angola: inscrições, check-in por QR, lista de espera e ligação aos parceiros do GiLF.</p></div><a class="btn btn--lg" href="#/criar-grupo">Criar um grupo</a></div></div></section>' +
+      '<section class="sec" style="padding-top:0"><div class="wrap"><div class="band band--alt"><div><h2>Precisa de organizar um evento?</h2><p>Conferências, galas, jantares de negócios e lançamentos, com a equipa que organiza o GiLF Angola. Bilheteira e check-in por QR incluídos.</p></div><a class="btn btn--lg" href="#/organizar">Pedir orçamento</a></div></div></section>';
+  }
+
+  function pgOrganizar() {
+    var SV = [
+      ["star", "Organização completa", "Conferências, fóruns, galas de premiação, lançamentos e jantares de negócios: conceito, programa, oradores, local, protocolo, palco e cobertura, com a equipa que organiza o GiLF Angola."],
+      ["ticket", "Bilheteira e check-in por QR", "Venda de bilhetes por tipo, reservas com prazo de pagamento, lista de espera, bilhete com código QR e entrada por câmara no dia do evento, tudo nesta plataforma."],
+      ["users", "Capítulo ou grupo da sua empresa", "Um grupo GiLF para a sua empresa, associação ou cidade, com encontros regulares e apoio da Luadeira Digital Angola."],
+      ["award", "Evento em destaque", "O seu evento em destaque na página inicial e na comunicação do GiLF, para chegar a líderes, investidores, empreendedores e à diáspora angolana."]
+    ];
+    var tipos = ["Conferência / fórum", "Gala de premiação", "Jantar ou encontro de negócios", "Lançamento de produto", "Workshop / formação", "Evento online", "Outro"];
+    var servs = ["Organização completa", "Bilheteira e check-in por QR", "Capítulo ou grupo da empresa", "Evento em destaque", "Ainda não sei — quero aconselhamento"];
+    main.innerHTML = '<section class="hero"><div class="wrap hero__in"><div><h1>Organizamos o seu <em>evento</em></h1><p>A equipa por trás do GiLF Angola, o Fórum Global de Investimento e Liderança e a Gala Prémios Líderes Angola, ao serviço da sua empresa ou instituição. Do conceito à última fotografia.</p>' +
+      '<div class="btns"><a class="btn btn--lg" href="#/organizar" data-scroll="orcamento">Pedir orçamento</a><a class="btn btn--line btn--lg" href="https://www.gilf-angola.com" target="_blank" rel="noopener">Ver o GiLF Angola</a></div></div>' +
+      '<div class="collage" aria-hidden="true"><div class="c1">' + capa("lideranca", "org1") + '</div><div class="c2">' + capa("networking", "org2") + '</div><div class="c3">' + capa("investimento", "org3") + "</div></div></div></section>" +
+      '<section class="sec"><div class="wrap"><div class="sec__head"><h2>O que fazemos por si</h2></div><div class="how">' +
+        SV.map(function (x) { return '<a href="#/organizar" data-scroll="orcamento" data-sv="' + esc(x[1]) + '"><div class="ill">' + ic(x[0]) + "</div><h3>" + esc(x[1]) + '</h3><p class="small" style="margin:0">' + esc(x[2]) + '</p><p class="small" style="margin:10px 0 0"><b>Valor sob consulta</b></p></a>'; }).join("") + "</div></div></section>" +
+      '<section class="sec sec--soft" id="orcamento"><div class="wrap--n"><h2>Pedir orçamento</h2><p class="muted">Conte-nos o essencial. A mensagem segue para a equipa da Luadeira Digital Angola pelo WhatsApp e respondemos com uma proposta.</p>' +
+        '<form class="form" id="fOrc" style="margin-top:16px"><div class="two"><label>Nome *<input name="nome" required maxlength="120" value="' + esc((ST.user && ST.user.nome) || "") + '"></label><label>Empresa / instituição<input name="empresa" maxlength="120"></label></div>' +
+        '<div class="two"><label>Telefone / WhatsApp *<input name="tel" required maxlength="40"></label><label>E-mail<input name="email" type="email" maxlength="120" value="' + esc((ST.user && ST.user.email) || "") + '"></label></div>' +
+        '<div class="two"><label>Tipo de evento<select name="tipo">' + tipos.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("") + '</select></label><label>Serviço pretendido<select name="serv" id="orcServ">' + servs.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("") + "</select></label></div>" +
+        '<div class="two"><label>Data prevista<input name="data" type="date"></label><label>Número de convidados<input name="pessoas" type="number" min="1"></label></div>' +
+        '<div class="two"><label>Cidade<input name="cidade" maxlength="80" value="Luanda"></label><label>Orçamento indicativo (Kz)<input name="orc" maxlength="40" placeholder="Opcional"></label></div>' +
+        '<label>Detalhes<textarea name="det" maxlength="1500" placeholder="Objectivo do evento, público, oradores, local pretendido…"></textarea></label>' +
+        '<button class="btn btn--lg" type="submit">Enviar pedido por WhatsApp</button><p class="small muted" style="margin:0">Os seus dados são usados apenas para responder ao pedido.</p></form></div></section>';
+    document.querySelectorAll("[data-scroll]").forEach(function (a) { a.addEventListener("click", function (ev) { ev.preventDefault(); document.getElementById(a.getAttribute("data-scroll")).scrollIntoView({ behavior: "smooth" }); }); });
+    document.querySelectorAll("[data-sv]").forEach(function (a) { a.addEventListener("click", function () { var v = a.getAttribute("data-sv"), sel = document.getElementById("orcServ"); [].forEach.call(sel.options, function (o) { if (o.text.indexOf(v.split(" ")[0]) === 0) sel.value = o.text; }); }); });
+    document.getElementById("fOrc").addEventListener("submit", function (ev) {
+      ev.preventDefault(); var f = new FormData(this);
+      if (!String(f.get("nome")).trim() || !String(f.get("tel")).trim()) { toast("Preencha o nome e o telefone."); return; }
+      var L = [["Nome", "nome"], ["Empresa", "empresa"], ["Telefone", "tel"], ["E-mail", "email"], ["Tipo de evento", "tipo"], ["Serviço", "serv"], ["Data prevista", "data"], ["Convidados", "pessoas"], ["Cidade", "cidade"], ["Orçamento indicativo", "orc"], ["Detalhes", "det"]]
+        .filter(function (k) { return String(f.get(k[1]) || "").trim(); }).map(function (k) { return k[0] + ": " + String(f.get(k[1])).trim(); });
+      window.open(wa("GiLF Eventos — Pedido de orçamento\n\n" + L.join("\n")), "_blank", "noopener");
+    });
   }
 
   var calMes = null;
@@ -913,6 +947,7 @@
     switch (seg[0]) {
       case "": pgInicio(); break;
       case "procurar": pgProcurar(q); break;
+      case "organizar": pgOrganizar(); break;
       case "evento": if (seg[2] === "editar") pgEditarEvento(seg[1]); else pgEvento(seg[1]); break;
       case "grupo": if (seg[2] === "novo-evento") pgNovoEvento(seg[1]); else if (seg[2] === "editar") pgEditarGrupo(seg[1]); else pgGrupo(seg[1], q); break;
       case "criar-grupo": pgCriarGrupo(); break;

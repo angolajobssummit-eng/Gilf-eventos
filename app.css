@@ -420,3 +420,4 @@ body.busy .btn { pointer-events: none; opacity: .7; }
 .chart__col:hover .chart__bar { fill: var(--brand-d); }
 .chart__tip { position: absolute; top: 0; width: 180px; background: var(--ink); color: var(--bg); font-size: .78rem; padding: 6px 8px; border-radius: 8px; pointer-events: none; text-align: center; }
 .stats .stat--ok b, .stats .stat--gold b { font-size: clamp(1.15rem, 2.2vw, 1.5rem); white-space: nowrap; }
+.band--alt { background: linear-gradient(120deg, #0f1d2e, #1f3b5a); }
