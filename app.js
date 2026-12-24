@@ -32,7 +32,7 @@
     return out;
   }
   function ebFim(e) { var a = bilAtivos(e).filter(function (t) { return t.ate; }).map(function (t) { return t.ate; }).sort(); return a[0] || null; }
-  function pagTxt(e) { return (e.moeda || "AOA") === "AOA" ? "Multicaixa Express ou transferência" : "Transferência bancária (dados enviados pela organização)"; }
+  function pagTxt(e) { var P = ST.pagamento || {}, loc = (e.moeda || "AOA") === "AOA"; return loc ? (P.mcx ? "Multicaixa Express ou transferência bancária" : "Transferência bancária para o IBAN da Luadeira Digital Angola") : "Transferência bancária internacional, no valor em " + ({ EUR: "euros", AED: "dirhams", USD: "dólares" }[e.moeda] || e.moeda) + " (o código SWIFT é enviado por WhatsApp)"; }
   function wa(msg, num) { return "https://wa.me/" + (num ? String(num).replace(/\D/g, "") : D.org.whatsapp) + "?text=" + encodeURIComponent(msg); }
   function toast(t, mau) { var el = document.createElement("div"); el.className = "toast" + (mau ? " toast--mau" : ""); el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(function () { el.remove(); }, mau ? 4200 : 2400); }
   function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
