@@ -1,0 +1,2 @@
+-- GiLF Eventos — 005: programa (horários) por evento. Aplicada no Supabase (ge_005_programa).
+-- eventos.programa jsonb: [{ "h": "19:00", "f": "19:30", "tipo": "premios|jantar|keynote|...", "t": "Título", "d": "Descrição" }] em hora local da cidade.

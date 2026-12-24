@@ -49,11 +49,12 @@
   function dia0(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
   function addD(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
   var FUSO = { Dubai: "Asia/Dubai", "Abu Dhabi": "Asia/Dubai", Lisboa: "Europe/Lisbon", Porto: "Europe/Lisbon", "São Paulo": "America/Sao_Paulo" };
-  function tzDe(e) { return (e && FUSO[e.cidade]) || undefined; }
+  function tzDe(e) { return (e && FUSO[e.cidade]) || "Africa/Luanda"; }
+  function fora(e) { return !!(e && FUSO[e.cidade]); }
   function hora(d, tz) { return new Intl.DateTimeFormat("pt-PT", { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(d); }
   function quando(s, tz) {
     var d = dt(s);
-    if (tz) return new Intl.DateTimeFormat("pt-PT", { weekday: "short", day: "numeric", month: "short", timeZone: tz }).format(d).replace(/^(\S+)\s/, "$1, ").toUpperCase() + " · " + hora(d, tz) + (tz ? " (HORA LOCAL)" : "");
+    if (tz) return new Intl.DateTimeFormat("pt-PT", { weekday: "short", day: "numeric", month: "short", timeZone: tz }).format(d).toUpperCase() + " · " + hora(d, tz) + (tz !== "Africa/Luanda" ? " (HORA LOCAL)" : "");
     var diff = Math.round((dia0(d) - dia0(new Date())) / 864e5);
     var dia = diff === 0 ? "Hoje" : diff === 1 ? "Amanhã" : fWd.format(d) + ", " + d.getDate() + " de " + fMs.format(d);
     return (dia + " · " + fHora.format(d)).toUpperCase();
@@ -188,11 +189,12 @@
     });
   }
   setInterval(tickCd, 1000);
-  function tiersHTML(e) {
-    var P = pacotes(e), fechado = !futuro(e) || e.estado !== "publicado";
+  function tiersHTML(ev) {
+    var L = Array.isArray(ev) ? ev : [ev], P = [];
+    L.forEach(function (x) { pacotes(x).forEach(function (p) { p.e = x; P.push(p); }); });
     if (!P.length) return '<div class="empty">Bilhetes brevemente à venda.</div>';
     return '<div class="tiers">' + P.map(function (p) {
-      var t = p.t, pct = p.normal && t.preco ? Math.round(100 - t.preco * 100 / p.normal) : 0, top = /completo/i.test(p.nome), rest = restante(e, t);
+      var e = p.e, fechado = !futuro(e) || e.estado !== "publicado", t = p.t, pct = p.normal && t.preco ? Math.round(100 - t.preco * 100 / p.normal) : 0, top = /completo/i.test(p.nome), rest = restante(e, t);
       return '<div class="tier' + (top ? " tier--top" : "") + '">' + (top ? '<span class="tier__flag">Mais procurado</span>' : "") +
         '<span class="tier__lote">' + esc(t.lote || "Bilhete") + "</span><h3>" + esc(p.nome) + "</h3>" +
         '<div class="tier__p">' + (p.normal ? "<s>" + esc(kz(p.normal, e.moeda)) + "</s>" : "") + "<b>" + esc(precoBil(t, e)) + "</b>" + (pct ? '<span class="tier__save">Poupa ' + pct + "%</span>" : "") + "</div>" +
@@ -201,6 +203,34 @@
         (rest === 0 ? '<button class="btn btn--block" disabled>Esgotado</button>' : fechado ? "" : '<button class="btn ' + (top ? "btn--gold" : "btn--dark") + ' btn--block" type="button" data-act="participar" data-id="' + e.id + '" data-tipo="' + esc(t.id) + '">Comprar</button>') + "</div>";
     }).join("") + "</div>";
   }
+  function ehGala(e) { return /^gala-/.test(e.id) || /gala/i.test(e.titulo.split("—")[0]); }
+  function irmaos(e) { var dia = ymd(dt(e.inicio)); return oficiais().filter(function (x) { return x.id !== e.id && x.cidade === e.cidade && ymd(dt(x.inicio)) === dia; }); }
+  function edicoes() {
+    var M = {}, out = [];
+    oficiais().forEach(function (e) { var k = e.cidade + "|" + ymd(dt(e.inicio)); if (!M[k]) { M[k] = { cidade: e.cidade, data: e.inicio, ev: [], img: "" }; out.push(M[k]); } M[k].ev.push(e); M[k].img = M[k].img || e.imagem; });
+    out.forEach(function (g) { g.ev.sort(porData); g.forum = g.ev.filter(function (x) { return !ehGala(x); })[0]; g.gala = g.ev.filter(ehGala)[0]; });
+    return out;
+  }
+  function difLuanda(e) {
+    if (!fora(e)) return 0; var tz = tzDe(e), d = dt(e.inicio);
+    var h = function (z) { var p = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: z }).format(d).split(":"); return +p[0] * 60 + +p[1]; };
+    var x = h(tz) - h("Africa/Luanda"); if (x > 720) x -= 1440; if (x < -720) x += 1440; return x;
+  }
+  function hLu(hm2, dif) { var p = hm2.split(":"), m = (+p[0] * 60 + +p[1] - dif + 1440) % 1440; return P2(Math.floor(m / 60)) + "h" + P2(m % 60); }
+  function hh(x) { return String(x || "").replace(":", "h"); }
+  function dataLocal(e) { return cap1(new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: tzDe(e) }).format(dt(e.inicio))); }
+  function horasLocal(e) { return hora(dt(e.inicio), tzDe(e)).replace(":", "h") + " – " + hora(dt(e.fim || e.inicio), tzDe(e)).replace(":", "h"); }
+  var TIPO_PROG = { keynote: "Keynote", guest: "Guest speakers", talk: "GiLF Talks", pausa: "Pausa", premios: "Prémios", jantar: "Jantar", musica: "Música", networking: "Networking", sessao: "", honra: "Protocolo", memoria: "Homenagem" };
+  function programaHTML(e) {
+    var P = e.programa || []; if (!P.length) return "";
+    var dif = difLuanda(e), tz = tzDe(e);
+    return '<div class="pgm" id="programa"><div class="pgm__h"><h2>Programa e horários</h2><span class="small">' + esc(dataLocal(e)) + (fora(e) ? " · hora local de " + esc(e.cidade) : " · hora de Luanda") + "</span></div>" +
+      '<ol class="pgm__l">' + P.map(function (x) {
+        return '<li class="pgm__i pgm__i--' + esc(x.tipo || "sessao") + '"><div class="pgm__t"><b>' + esc(hh(x.h)) + "</b>" + (x.f ? "<small>até " + esc(hh(x.f)) + "</small>" : "") + (dif ? '<em title="Hora de Luanda">Luanda ' + esc(hLu(x.h, dif)) + "</em>" : "") + "</div>" +
+          '<div class="pgm__c">' + (TIPO_PROG[x.tipo] ? '<span class="pgm__k">' + esc(TIPO_PROG[x.tipo]) + "</span>" : "") + "<h3>" + esc(x.t) + "</h3>" + (x.d ? "<p>" + esc(x.d) + "</p>" : "") + "</div></li>";
+      }).join("") + "</ol>" +
+      '<p class="small pgm__n">Horários indicativos, com base no formato da edição de 2026. Oradores, distinguidos e programa detalhado a anunciar.' + (dif ? " Diferença para Luanda: " + (dif > 0 ? "+" : "−") + Math.abs(dif / 60) + "h." : "") + "</p></div>";
+  }
   function desdeHTML(e) {
     var P = pacotes(e).filter(function (p) { return p.t.preco != null; }); if (!P.length) return "";
     var m = P.reduce(function (a, b) { return b.t.preco < a.t.preco ? b : a; });
@@ -208,30 +238,31 @@
   }
   function blocoGilf(logado) {
     var O = oficiais(); if (!O.length) return "";
-    var prox = O[0], cid = O.map(function (e) { return e.cidade; }), eb = ebFim(prox), ano = dt(prox.inicio).getFullYear();
+    var ED = edicoes(), prox = O[0], cid = ED.map(function (g) { return g.cidade; }), eb = ebFim(prox), ano = dt(prox.inicio).getFullYear();
     var fotos = ["certificados", "entrega-premio", "cef-tanzy-1", "passadeira-5", "grupo-omatapalo", "nadia-evora", "momento-musical", "passadeira-2"];
     return '<section class="lux" style="--bg:url(img/gala/hero.jpg)"><div class="wrap lux__in"><div class="lux__txt">' +
-        '<span class="lux__k">GiLF ' + ano + " · " + O.length + " edições · " + O.length + " países</span>" +
+        '<span class="lux__k">GiLF ' + ano + " · " + ED.length + " edições · " + ED.length + " países</span>" +
         "<h1>Conectando Angola ao <em>Mundo.</em></h1>" +
-        '<p class="lux__lead">Fórum Global de Investimento e Liderança e Gala Prémios Líderes Angola. Inspirando lideranças, gerando impacto: ' + esc(cid.join(" · ")) + ".</p>" +
+        '<p class="lux__lead">Fórum Global de Investimento e Liderança às 10h00 e Gala Prémios Líderes Angola Global às 19h00. Inspirando lideranças, gerando impacto: ' + esc(cid.join(" · ")) + ".</p>" +
         '<div class="lux__next"><span>Próxima edição: <b>' + esc(prox.cidade) + "</b> · " + esc(cap1(new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "long", year: "numeric" }).format(dt(prox.inicio)))) + "</span>" + cdHTML(prox.inicio) + "</div>" +
-        '<div class="lux__btns"><a class="btn btn--gold btn--lg" href="#/evento/' + prox.id + '">' + (eb ? "Comprar bilhete · Early Bird −50%" : "Comprar bilhete") + '</a><a class="btn btn--ghost btn--lg" href="#" data-scroll="edicoes">Ver as ' + O.length + " edições</a></div>" +
+        '<div class="lux__btns"><a class="btn btn--gold btn--lg" href="#/evento/' + prox.id + '">' + (eb ? "Comprar bilhete · Early Bird −50%" : "Comprar bilhete") + '</a><a class="btn btn--ghost btn--lg" href="#" data-scroll="edicoes">Ver as ' + ED.length + " edições</a></div>" +
       "</div></div></section>" +
-      '<section class="lsec" id="edicoes"><div class="wrap"><div class="lhead"><span class="lux__k">O GiLF pelo mundo</span><h2>' + O.length + " edições, " + O.length + " países, uma só liderança</h2><p>Em cada cidade: Fórum às 10h00 e Gala de Premiação às 19h00. Quem compra no 1.º lote paga metade.</p></div>" +
-        '<div class="eds">' + O.map(function (e, i) {
-          var f = ebFim(e);
-          return '<a class="ed" href="#/evento/' + e.id + '"><div class="ed__img"' + (e.imagem ? ' style="background-image:url(' + esc(e.imagem) + ')"' : "") + '><span class="ed__n">Edição ' + (i + 1) + "</span></div>" +
-            '<div class="ed__b"><h3>' + esc(e.cidade) + '</h3><div class="ed__d">' + esc(cap1(fLong.format(dt(e.inicio)))) + "</div>" + (temaDe(e) ? '<div class="ed__t">' + esc(temaDe(e)) + "</div>" : "") +
-            '<div class="ed__f">' + desdeHTML(e) + '<span class="btn btn--gold btn--sm">Bilhetes</span></div>' + (f ? '<div class="ed__eb">Early Bird −50% até ' + esc(fDia(f)) + "</div>" : "") + "</div></a>";
+      '<section class="lsec" id="edicoes"><div class="wrap"><div class="lhead"><span class="lux__k">O GiLF pelo mundo</span><h2>' + ED.length + " edições, " + ED.length + " países, uma só liderança</h2><p>Em cada cidade, no mesmo dia: Fórum às 10h00 e Gala Prémios Líderes Angola Global às 19h00 (hora local). Quem compra no 1.º lote paga metade.</p></div>" +
+        '<div class="eds">' + ED.map(function (g, i) {
+          var e0 = g.ev[0], f = ebFim(e0), linha = function (e, nome) { return e ? '<a class="ed__ev" href="#/evento/' + e.id + '"><span class="ed__h">' + esc(hora(dt(e.inicio), tzDe(e)).replace(":", "h")) + "</span><span class=\"ed__en\"><b>" + esc(nome) + "</b><small>" + esc(horasLocal(e)) + (fora(e) ? " · hora local" : "") + "</small></span>" + desdeHTML(e) + "</a>" : ""; };
+          return '<article class="ed"><div class="ed__img"' + (g.img ? ' style="background-image:url(' + esc(g.img) + ')"' : "") + '><span class="ed__n">Edição ' + (i + 1) + "</span></div>" +
+            '<div class="ed__b"><h3>' + esc(g.cidade) + '</h3><div class="ed__d">' + esc(dataLocal(e0)) + "</div>" + (temaDe(e0) ? '<div class="ed__t">' + esc(temaDe(e0)) + "</div>" : "") +
+            '<div class="ed__evs">' + linha(g.forum, "Fórum Global de Investimento e Liderança") + linha(g.gala, "Gala Prémios Líderes Angola Global") + "</div>" +
+            (f ? '<div class="ed__eb">Early Bird −50% até ' + esc(fDia(f)) + "</div>" : "") + "</div></article>";
         }).join("") + "</div></div></section>" +
       '<section class="lsec lsec--dark" id="bilhetes"><div class="wrap"><div class="lhead"><span class="lux__k">Bilhetes e pacotes</span><h2>Escolha a sua experiência</h2><p>Bilhetes por lotes: o 1.º lote (Early Bird) custa metade do preço normal e termina na data indicada.</p></div>' +
-        '<div class="ltabs" role="tablist">' + O.map(function (e, i) { return '<button type="button" role="tab" data-act="tier-tab" data-id="' + e.id + '" aria-selected="' + (i === 0) + '">' + esc(e.cidade) + "</button>"; }).join("") + "</div>" +
-        O.map(function (e, i) { return '<div data-tiers="' + e.id + '"' + (i ? " hidden" : "") + ">" + tiersHTML(e) + "</div>"; }).join("") + "</div></section>" +
+        '<div class="ltabs" role="tablist">' + ED.map(function (g, i) { return '<button type="button" role="tab" data-act="tier-tab" data-id="ed' + i + '" aria-selected="' + (i === 0) + '">' + esc(g.cidade) + "</button>"; }).join("") + "</div>" +
+        ED.map(function (g, i) { return '<div data-tiers="ed' + i + '"' + (i ? " hidden" : "") + ">" + tiersHTML(g.ev) + "</div>"; }).join("") + "</div></section>" +
       '<section class="lsec"><div class="wrap"><div class="lhead"><span class="lux__k">GiLF Angola 2026 · Hotel EPIC SANA, Luanda</span><h2>A última edição em números</h2></div>' +
         '<div class="nums">' + [["7", "painéis"], ["28", "oradores"], ["7", "moderadores"], ["70", "figuras distinguidas"], ["30", "instituições distinguidas"]].map(function (n) { return "<div><b>" + n[0] + "</b><span>" + n[1] + "</span></div>"; }).join("") + "</div>" +
         '<div class="strip">' + fotos.map(function (f) { return '<img src="img/gala/' + f + '-p.jpg" alt="Gala Prémios Líderes Angola 2026" loading="lazy">'; }).join("") + "</div>" +
         '<p style="text-align:center;margin-top:18px"><a class="link" href="https://www.gilf-angola.com/galeria.html" target="_blank" rel="noopener">Ver a galeria da Gala 2026 ›</a></p></div></section>' +
-      '<section class="lsec" style="padding-top:0"><div class="wrap"><div class="lband"><div><span class="lux__k">Patrocínio e mesas corporativas</span><h2>Coloque a sua marca no palco do GiLF</h2><p>Pacotes de patrocínio por edição ou para as ' + O.length + " edições: palco, convites VIP, mesa na Gala e presença em todos os canais do GiLF.</p></div>" +
+      '<section class="lsec" style="padding-top:0"><div class="wrap"><div class="lband"><div><span class="lux__k">Patrocínio e mesas corporativas</span><h2>Coloque a sua marca no palco do GiLF</h2><p>Pacotes de patrocínio por edição ou para as ' + ED.length + " edições: palco, convites VIP, mesa na Gala e presença em todos os canais do GiLF.</p></div>" +
         '<div class="lux__btns"><a class="btn btn--gold btn--lg" target="_blank" rel="noopener" href="' + wa("Olá! Quero patrocinar o GiLF " + ano + " (" + cid.join(", ") + ").") + '">Quero patrocinar</a><a class="btn btn--ghost btn--lg" href="https://www.gilf-angola.com/indicacoes.html" target="_blank" rel="noopener">Indicar um líder</a></div></div></div></section>';
   }
   function promo() {
@@ -486,9 +517,10 @@
     var cabeca = lux ? '<section class="lux lux--ev" style="--bg:url(img/gala/hero.jpg)"><div class="wrap lux__in lux__in--ev"><div class="lux__txt">' +
         '<span class="lux__k">' + (e.oficial ? "Evento oficial GiLF" : esc(g.nome)) + " · " + esc(e.cidade || "") + "</span><h1>" + esc(e.titulo) + "</h1>" +
         (e.estado === "cancelado" ? '<div class="status status--mau">Este evento foi cancelado pela organização.</div>' : "") +
-        '<div class="lux__meta"><span>' + ic("cal") + esc(cap1(fLong.format(d))) + "</span><span>" + ic("pin") + esc([e.local, e.cidade].filter(Boolean).join(", ")) + "</span>" + (temaDe(e) ? "<span>" + ic("star") + esc(temaDe(e)) + "</span>" : "") + "</div>" +
+        '<div class="lux__meta"><span>' + ic("cal") + esc(dataLocal(e)) + "</span><span>" + ic("clock") + esc(horasLocal(e)) + (fora(e) ? " (hora local)" : "") + "</span><span>" + ic("pin") + esc([e.local, e.cidade].filter(Boolean).join(", ")) + "</span>" + (temaDe(e) ? "<span>" + ic("star") + esc(temaDe(e)) + "</span>" : "") + "</div>" +
         (passado ? "" : cdHTML(e.inicio)) +
         '<div class="lux__btns">' + (passado || e.estado !== "publicado" ? "" : '<a class="btn btn--gold btn--lg" href="#" data-scroll="bilhetes">' + (eb ? "Comprar · Early Bird −50%" : "Ver bilhetes") + "</a>") +
+          ((e.programa || []).length ? '<a class="btn btn--ghost btn--lg" href="#" data-scroll="programa">' + ic("clock") + " Programa</a>" : "") +
           '<button class="btn btn--ghost btn--lg" type="button" data-act="ics" data-id="' + e.id + '">' + ic("cal") + " Calendário</button></div>" +
         (eb && !passado ? '<p class="lux__eb">' + ic("clock") + " 1.º lote com 50% de desconto até " + esc(fDia(eb)) + ". Depois, preço normal.</p>" : "") +
       "</div>" + (e.imagem ? '<div class="lux__card"><img src="' + esc(e.imagem) + '" alt=""><div><b>' + esc(e.cidade) + "</b>" + desdeHTML(e) + "</div></div>" : "") + "</div></section>" : "";
@@ -499,7 +531,9 @@
         '<div class="host">' + av(orgNome) + '<div><div class="small">Organizado por</div><b>' + esc(orgNome) + "</b>" + (orgs.length ? ' · <a class="link" href="#/grupo/' + esc(g.id) + '">' + esc(g.nome) + "</a>" : "") + "</div></div></div></section>") +
       '<section class="ebody"><div class="wrap ebody__in"><div>' +
         (lux ? "" : '<div class="ratio" style="border-radius:16px;margin-bottom:22px">' + capa(catEvento(e), e.id, e.oficial, e.imagem, e.imagem ? e.cidade : '') + "</div>") +
+        (e.oficial && irmaos(e).length ? '<div class="sib">' + irmaos(e).map(function (x) { return '<a class="sib__a" href="#/evento/' + x.id + '"><span class="sib__k">No mesmo dia · ' + esc(horasLocal(x)) + "</span><b>" + esc(x.titulo) + '</b><span class="small">' + esc(precoTxt(x)) + " · ver bilhetes e programa ›</span></a>"; }).join("") + "</div>" : "") +
         (temPac ? '<div id="bilhetes" class="evtiers"><h2>Bilhetes e pacotes</h2>' + tiersHTML(e) + (ePago(e) ? '<p class="small" style="margin:12px 0 26px">Pagamento: ' + esc(pagTxt(e)) + ". O bilhete com código QR fica válido depois de a organização confirmar o pagamento.</p>" : "") + "</div>" : "") +
+        programaHTML(e) +
         '<h2>Detalhes</h2><div class="desc">' + esc(e.descricao) + "</div>" +
         (e.link ? '<p style="margin-top:12px"><a class="link" href="' + esc(e.link) + '" target="_blank" rel="noopener">Mais informação ›</a></p>' : "") +
         '<div class="row" style="margin:16px 0 28px">' + (e.certificado ? '<span class="badge badge--line">' + ic("award") + " Com certificado</span>" : "") + '<span class="badge badge--line">' + esc(cat(catEvento(e)).nome) + "</span>" + (e.formato === "online" ? '<span class="badge badge--teal">Online</span>' : "") + "</div>" +
@@ -514,7 +548,7 @@
       '</div><aside class="side">' +
         '<a class="box gmini" href="#/grupo/' + esc(g.id) + '" style="display:flex"><div class="ratio">' + capa(g.categoria, g.id) + '</div><div><b style="color:var(--ink)">' + esc(g.nome) + '</b><div class="small">' + g.nMembros + " membros · Grupo público</div></div></a>" +
         '<div class="box facts">' +
-          '<div class="fact">' + ic("clock") + "<div><b>" + esc(cap1(fLong.format(d))) + "</b>" + esc(hora(d, tzDe(e))) + " – " + esc(hora(f, tzDe(e))) + (tzDe(e) ? " (hora local)" : "") + "</div></div>" +
+          '<div class="fact">' + ic("clock") + "<div><b>" + esc(cap1(fLong.format(d))) + "</b>" + esc(hora(d, tzDe(e))) + " – " + esc(hora(f, tzDe(e))) + (fora(e) ? " (hora local)" : "") + "</div></div>" +
           (e.formato === "online" ? '<div class="fact">' + ic("video") + "<div><b>Evento online</b>O link é enviado a quem confirmar.</div></div>"
             : '<div class="fact">' + ic("pin") + "<div><b>" + esc(e.local || "Local a confirmar") + "</b>" + esc(lugarTxt(e)) + '<br><a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/' + encodeURIComponent([e.local, e.endereco, e.cidade].filter(function (x) { return x && x !== "A confirmar"; }).join(", ")) + '">Abrir no mapa</a></div></div>') +
           '<div class="fact">' + ic("ticket") + "<div><b>" + esc(precoTxt(e)) + "</b>" + (vagas > 0 ? vagas + " lugares disponíveis" : "Esgotado · lista de espera aberta") + (ePago(e) ? "<br>" + esc(pagTxt(e)) : "") + "</div></div>" +
