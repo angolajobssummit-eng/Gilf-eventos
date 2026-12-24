@@ -241,19 +241,82 @@
     el.innerHTML = '<div class="wrap promo__in"><span><b>Early Bird −50%</b> · GiLF ' + esc(e.cidade) + " até " + esc(fDia(ebFim(e))) + '</span><a href="#/evento/' + e.id + '">Comprar bilhete ›</a></div>';
   }
 
+  /* ================= Destaques: Angola e o Mundo (eventos de terceiros) ================= */
+  var fDd = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", timeZone: "UTC" }), fDm = new Intl.DateTimeFormat("pt-PT", { month: "short", timeZone: "UTC" }), fDl = new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  function dD(s) { return new Date(s + "T00:00:00Z"); }
+  function destaquesTodos() { var L = need("dest", API.destaques); return Array.isArray(L) ? L : L; }
+  function interesses() { if (!ST.user) return []; var L = need("dest:meus", API.meusInteresses); return Array.isArray(L) ? L : []; }
+  function cardDestaque(d, meus) {
+    var quer = meus.indexOf(d.id) >= 0, k = cores(d.categoria);
+    return '<article class="dcard"><div class="dcard__d" style="--c1:' + k[0] + ";--c2:" + k[1] + '"><b>' + esc(fDd.format(dD(d.inicio))) + "</b><span>" + esc(fDm.format(dD(d.inicio)).replace(".", "")) + "</span></div>" +
+      '<div class="dcard__b"><div class="dcard__k">' + esc(cat(d.categoria).nome || "Evento") + " · " + esc([d.cidade, d.pais].filter(Boolean).join(", ")) + "</div>" +
+      "<h3>" + esc(d.titulo) + "</h3>" +
+      '<div class="small">' + esc(cap1(fDl.format(dD(d.inicio)))) + (d.fim && d.fim !== d.inicio ? " a " + esc(fDl.format(dD(d.fim))) : "") + (d.hora ? " · " + esc(d.hora) : "") + (d.local ? " · " + esc(d.local) : "") + "</div>" +
+      (d.resumo ? '<p class="dcard__r">' + esc(d.resumo) + "</p>" : "") +
+      '<div class="dcard__a"><a class="btn btn--dark btn--sm" href="' + esc(d.url) + '" target="_blank" rel="noopener nofollow" data-clique="' + d.id + '">Detalhes e inscrição ↗</a>' +
+        '<button class="btn btn--sm ' + (quer ? "btn--ok" : "btn--line") + '" type="button" data-act="interesse" data-id="' + d.id + '" data-q="' + (quer ? 0 : 1) + '">' + (quer ? ic("check") + " Tenho interesse" : ic("star") + " Tenho interesse") + "</button>" +
+        (d.n_interesses ? '<span class="small">' + d.n_interesses + (d.n_interesses === 1 ? " interessado" : " interessados") + "</span>" : "") +
+      '</div><div class="dcard__f">Fonte: ' + esc(d.fonte || "") + "</div></div></article>";
+  }
+  function pgDestaques(q) {
+    var L = destaquesTodos(), meus = interesses(), reg = q.r || "", f = (q.q || "").toLowerCase(), c = q.cat || "", mes = q.mes || "";
+    var lista = Array.isArray(L) ? L.filter(function (d) {
+      return (!reg || d.regiao === reg) && (!c || d.categoria === c) && (!mes || d.inicio.slice(0, 7) === mes) &&
+        (!f || (d.titulo + " " + d.cidade + " " + d.pais + " " + d.local + " " + d.resumo).toLowerCase().indexOf(f) >= 0);
+    }) : [];
+    var meses = Array.isArray(L) ? L.map(function (d) { return d.inicio.slice(0, 7); }).filter(function (m, i, a) { return a.indexOf(m) === i; }) : [];
+    var nA = Array.isArray(L) ? L.filter(function (d) { return d.regiao === "angola"; }).length : 0, nM = Array.isArray(L) ? L.length - nA : 0;
+    var lim = +(q.n || 60);
+    var u = function (o) { var x = copia(q); Object.keys(o).forEach(function (k) { x[k] = o[k]; }); delete x.n; return "#/destaques" + qsBuild(x); };
+    main.innerHTML = '<section class="lux lux--d" style="--bg:url(img/gala/hero2.jpg)"><div class="wrap lux__in lux__in--ev"><div class="lux__txt"><span class="lux__k">Agenda · actualizada todos os dias</span>' +
+        "<h1>Destaques de eventos: <em>Angola e o Mundo</em></h1>" +
+        '<p class="lux__lead">Conferências, fóruns, feiras, cultura e networking em Luanda, em Angola e no mundo. Cada evento leva à página onde se fazem as inscrições. Marque «Tenho interesse» para receber novidades e encontrar outros participantes.</p>' +
+        '<div class="lux__btns"><a class="btn btn--gold btn--lg" href="' + u({ r: "angola" }) + '">Angola (' + nA + ')</a><a class="btn btn--ghost btn--lg" href="' + u({ r: "mundo" }) + '">Mundo (' + nM + ')</a><button class="btn btn--ghost btn--lg" type="button" data-act="sugerir">' + ic("plus") + " Sugerir evento</button></div></div></div></section>" +
+      '<section class="sec"><div class="wrap">' +
+        '<div class="filters dfil"><input id="dQ" type="search" placeholder="Procurar evento, cidade, país…" value="' + esc(q.q || "") + '" aria-label="Procurar">' +
+          '<select id="dR" aria-label="Região"><option value="">Angola e o Mundo</option><option value="angola"' + (reg === "angola" ? " selected" : "") + '>Angola</option><option value="mundo"' + (reg === "mundo" ? " selected" : "") + ">Mundo</option></select>" +
+          '<select id="dC" aria-label="Categoria"><option value="">Todas as categorias</option>' + D.categorias.map(function (x) { return '<option value="' + x.id + '"' + (c === x.id ? " selected" : "") + ">" + esc(x.nome) + "</option>"; }).join("") + "</select>" +
+          '<select id="dM" aria-label="Mês"><option value="">Todos os meses</option>' + meses.map(function (m) { return '<option value="' + m + '"' + (mes === m ? " selected" : "") + ">" + esc(cap1(fMesAno.format(new Date(m + "-15T12:00:00Z")))) + "</option>"; }).join("") + "</select></div>" +
+        (L === undefined ? carregando() : falhou(L) || (lista.length ? '<p class="small" style="margin:0 0 14px">' + lista.length + (lista.length === 1 ? " evento" : " eventos") + '</p><div class="dlist">' + lista.slice(0, lim).map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" +
+          (lista.length > lim ? '<p style="text-align:center;margin-top:22px"><a class="btn btn--line" href="' + u({}) + (qsBuild(q) ? "&" : "?") + "n=" + (lim + 60) + '">Ver mais eventos</a></p>' : "")
+          : '<div class="empty">Nenhum evento com estes filtros. <button class="linkbtn" type="button" data-act="sugerir">Sugira um evento</button>.</div>')) +
+        '<p class="small" style="margin-top:28px">Os eventos desta agenda são organizados por terceiros. Datas, locais e condições podem mudar: confirme sempre no site oficial. Encontrou um erro? <a class="link" target="_blank" rel="noopener" href="' + wa("Olá! Encontrei um erro num evento dos Destaques do GiLF Eventos: ") + '">Avise-nos</a>.</p>' +
+      "</div></section>";
+    var go = function () { location.hash = u({ q: document.getElementById("dQ").value.trim(), r: document.getElementById("dR").value, cat: document.getElementById("dC").value, mes: document.getElementById("dM").value }); };
+    ["dR", "dC", "dM"].forEach(function (i) { document.getElementById(i).addEventListener("change", go); });
+    document.getElementById("dQ").addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+  }
+  function blocoDestaques() {
+    var L = destaquesTodos(); if (!Array.isArray(L) || !L.length) return "";
+    var ang = L.filter(function (d) { return d.regiao === "angola"; }).slice(0, 4), mun = L.filter(function (d) { return d.regiao === "mundo"; }).slice(0, 4), meus = interesses();
+    return '<section class="sec sec--soft"><div class="wrap"><div class="sec__head"><h2>Destaques de eventos: Angola e o Mundo</h2><a class="link" href="#/destaques">Ver os ' + L.length + " eventos</a></div>" +
+      (ang.length ? '<h3 class="dsub">Em Angola</h3><div class="dlist dlist--2">' + ang.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") +
+      (mun.length ? '<h3 class="dsub">No mundo</h3><div class="dlist dlist--2">' + mun.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") + "</div></section>";
+  }
+  function abrirSugerir() {
+    abrir('<h2 id="mTitle">Sugerir um evento</h2><p class="small">Conhece um evento em Angola ou no mundo que deve estar nos Destaques? Indique o site oficial. A equipa GiLF verifica antes de publicar.</p>' +
+      '<form class="form" data-form="sugerir"><label>Nome do evento<input name="titulo" required maxlength="160"></label>' +
+      '<div class="two"><label>Data de início<input name="inicio" type="date" required min="' + ymd(new Date()) + '"></label><label>Categoria<select name="categoria">' + D.categorias.map(function (x) { return '<option value="' + x.id + '">' + esc(x.nome) + "</option>"; }).join("") + "</select></label></div>" +
+      '<div class="two"><label>Cidade<input name="cidade" required maxlength="60" placeholder="Ex.: Luanda"></label><label>País<input name="pais" required maxlength="60" value="Angola"></label></div>' +
+      '<label>Local (opcional)<input name="local" maxlength="120"></label>' +
+      '<label>Site oficial / página de inscrição<input name="url" type="url" required placeholder="https://"></label>' +
+      '<label>Descrição curta (opcional)<textarea name="resumo" maxlength="600" rows="3"></textarea></label>' +
+      '<button class="btn btn--lg btn--block" type="submit">Enviar sugestão</button></form>');
+  }
+
   /* ================= cabeçalho ================= */
   function desenharTopo() {
     var r = document.getElementById("topR");
     if (ST.user) {
       r.innerHTML = '<a class="iconbtn" href="#/procurar" aria-label="Pesquisar">' + ic("search") + "</a>" +
-        (isAdmin() ? '<a class="tlink tlink--hide" href="#/admin">' + ic("shield") + " Administração</a>" : '<a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a>') + '<a class="tlink tlink--hide" href="#/publicar">Publicar evento</a>' +
+        (isAdmin() ? '<a class="tlink tlink--hide" href="#/admin">' + ic("shield") + " Administração</a>" : '<a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a>') + '<a class="tlink tlink--hide" href="#/destaques">Destaques</a><a class="tlink tlink--hide" href="#/publicar">Publicar evento</a>' +
         '<div class="me"><button class="me__btn" type="button" data-act="menu" aria-label="Menu da conta" aria-expanded="false" aria-controls="meMenu">' + av(ST.user.nome || ST.user.email) + "</button>" +
         '<div class="menu" id="meMenu"><div style="padding:8px 12px"><b>' + esc(ST.user.nome || ST.user.email) + '</b><div class="small">' + pontos() + " pontos de liderança</div></div><hr>" +
         '<a href="#/conta">Os meus eventos</a><a href="#/conta?tab=grupos">Os meus grupos</a><a href="#/criar-grupo">Criar grupo</a><a href="#/conta?tab=perfil">Perfil</a>' +
         (isAdmin() ? '<hr><a href="#/admin">Administração</a>' : "") + '<hr><button type="button" data-act="sair">Sair</button></div></div>';
     } else {
       r.innerHTML = '<a class="iconbtn" href="#/procurar" aria-label="Pesquisar">' + ic("search") + "</a>" +
-        '<a class="tlink tlink--hide" href="#/publicar">Publicar evento</a><a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a><button class="tlink" style="border:0;background:none" type="button" data-act="entrar">Entrar</button>' +
+        '<a class="tlink tlink--hide" href="#/destaques">Destaques</a><a class="tlink tlink--hide" href="#/publicar">Publicar evento</a><a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a><button class="tlink" style="border:0;background:none" type="button" data-act="entrar">Entrar</button>' +
         '<button class="btn btn--sm" type="button" data-act="registar">Registar</button>';
     }
   }
@@ -280,7 +343,7 @@
         '<div class="collage" aria-hidden="true"><div class="c1">' + capa("lideranca", "hero1") + '</div><div class="c2">' + capa("digital", "hero2") + '</div><div class="c3">' + capa("investimento", "hero3") + "</div>" +
         (total > 20 ? '<div class="bubble"><span class="stack">' + av("A D", "av--s") + av("B K", "av--s") + av("K F", "av--s") + "</span>" + total.toLocaleString("pt-PT") + " membros</div>" : "") + "</div></div></section>";
     }
-    main.innerHTML = topo +
+    main.innerHTML = topo + blocoDestaques() +
       '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Eventos perto de ' + esc(cidade) + '</h2><a class="link" href="#/procurar?cidade=' + encodeURIComponent(cidade) + '">Ver todos os eventos</a></div>' + grade(perto.map(cardEvento)) + "</div></section>" +
       (online.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Próximos eventos online</h2><a class="link" href="#/procurar?formato=online">Ver todos</a></div>' + grade(online.map(cardEvento)) + "</div></section>" : "") +
       '<section class="sec" id="categorias"><div class="wrap"><div class="sec__head"><h2>Explore as principais categorias</h2></div><div class="cats">' +
@@ -703,7 +766,7 @@
   /* ================= administração ================= */
   function adminNav(t) {
     return '<div class="adminhead"><div class="wrap"><div class="adminhead__t">' + ic("shield") + ' Administração</div><div class="tabs">' +
-      [["", "Resumo"], ["vendas", "Vendas"], ["grupos", "Grupos"], ["eventos", "Eventos"], ["utilizadores", "Utilizadores"], ["pagamentos", "Pagamentos"], ["moderacao", "Moderação"]].map(function (x) { return '<a href="#/admin' + (x[0] ? "/" + x[0] : "") + '" class="' + (t === x[0] ? "on" : "") + '">' + x[1] + "</a>"; }).join("") + "</div></div></div>";
+      [["", "Resumo"], ["vendas", "Vendas"], ["grupos", "Grupos"], ["eventos", "Eventos"], ["utilizadores", "Utilizadores"], ["pagamentos", "Pagamentos"], ["moderacao", "Moderação"], ["destaques", "Destaques"]].map(function (x) { return '<a href="#/admin' + (x[0] ? "/" + x[0] : "") + '" class="' + (t === x[0] ? "on" : "") + '">' + x[1] + "</a>"; }).join("") + "</div></div></div>";
   }
   function pgAdmin(sub, q) {
     if (!ST.user) { main.innerHTML = '<div class="wrap--n wiz"><h1>Administração</h1><p class="muted">Entre com uma conta de administrador.</p><button class="btn" type="button" data-act="entrar" data-then="#/admin">Entrar</button></div>'; return; }
@@ -743,6 +806,15 @@
           return "<tr><td><b>" + esc(u.nome || "—") + '</b><div class="small">' + esc([u.cargo, u.organizacao].filter(Boolean).join(" · ")) + '</div><div class="small">Desde ' + esc(fCurta.format(dt(u.criado_em))) + "</div></td><td>" + esc(u.email || "") + '<br><span class="small">' + esc(u.telefone || "") + '</span></td><td class="hide-s">' + esc(u.cidade || "") + "</td><td>" + (u.n_inscricoes || 0) + ' <span class="small">(' + (u.n_presencas || 0) + " presenças)</span></td><td>" +
             (u.demo ? '<span class="small">exemplo</span>' : '<select data-papel="' + esc(u.id) + '" aria-label="Papel de ' + esc(u.nome) + '"' + (ST.user.id === u.id ? " disabled" : "") + '><option value="membro"' + (u.papel === "membro" ? " selected" : "") + '>Membro</option><option value="admin"' + (u.papel === "admin" ? " selected" : "") + ">Administrador</option></select>") + "</td></tr>";
         }).join("") + "</tbody></table></div>" : '<div class="empty">Nenhum utilizador.</div>'));
+    } else if (sub === "destaques") {
+      var est2 = q.e || "pendente", AD = need("admin:dest:" + est2, function () { return API.adminDestaques(est2); });
+      corpo = '<div class="filters"><select id="adE" aria-label="Estado">' + [["pendente", "Sugestões por aprovar"], ["publicado", "Publicados"], ["oculto", "Ocultos"]].map(function (o) { return '<option value="' + o[0] + '"' + (est2 === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
+        '<p class="small">A pesquisa automática (IA) acrescenta eventos todos os dias. Aqui aprova as sugestões dos utilizadores e oculta eventos com erros.</p>' +
+        (AD === undefined ? carregando() : falhou(AD) || (AD.length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Data</th><th>Evento</th><th>Local</th><th>Origem</th><th>Cliques</th><th></th></tr></thead><tbody>' + AD.map(function (d) {
+          return "<tr><td>" + esc(fCurta.format(dD(d.inicio))) + '</td><td><a class="link" href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.titulo) + "</a></td><td>" + esc([d.cidade, d.pais].filter(Boolean).join(", ")) + "</td><td>" + esc(d.origem) + "</td><td>" + d.cliques + "</td><td>" +
+            (d.estado !== "publicado" ? '<button class="btn btn--sm" type="button" data-act="dmod" data-id="' + d.id + '" data-e="publicado">Publicar</button> ' : "") +
+            (d.estado !== "oculto" ? '<button class="btn btn--line btn--sm" type="button" data-act="dmod" data-id="' + d.id + '" data-e="oculto">Ocultar</button>' : "") + "</td></tr>";
+        }).join("") + "</tbody></table></div>" : '<div class="empty">Nada aqui.</div>'));
     } else if (sub === "moderacao") {
       var MM = need("admin:recentes", API.adminRecentes);
       corpo = '<p class="muted">Comentários em eventos e publicações em grupos, mais recentes primeiro.</p>' + (MM === undefined ? carregando() : falhou(MM) || (MM.length ? '<div class="box">' + MM.map(function (m) {
@@ -791,6 +863,7 @@
     } else return pgNada();
     main.innerHTML = adminNav(sub === "novo-evento" ? "eventos" : sub) + '<div class="wrap" style="padding:24px 0 50px">' + corpo + "</div>";
     if (sub === "novo-evento") ligarFormEvento();
+    var adE = document.getElementById("adE"); if (adE) adE.addEventListener("change", function () { location.hash = "#/admin/destaques?e=" + adE.value; });
     var aF = document.getElementById("aF"); if (aF) aF.addEventListener("change", function () { var o = copia(q); o.f = aF.value; location.hash = "#/admin/" + sub + qsBuild(o); });
     var aE = document.getElementById("aE"); if (aE) aE.addEventListener("change", function () { var o = copia(q); o.e = aE.value; location.hash = "#/admin/" + sub + qsBuild(o); });
     var aP = document.getElementById("aP"); if (aP) aP.addEventListener("change", function () { var o = copia(q); o.p = aP.value; location.hash = "#/admin/" + sub + qsBuild(o); });
@@ -921,6 +994,7 @@
   }
 
   /* ================= cliques ================= */
+  document.addEventListener("click", function (ev) { var l = ev.target.closest("[data-clique]"); if (l) API.clique(+l.getAttribute("data-clique")); }, true);
   document.addEventListener("click", function (ev) {
     var t = ev.target.closest("[data-act],[data-close],[data-go],[data-goto],[data-scroll]");
     if (!t) { var m = document.getElementById("meMenu"); if (m && !ev.target.closest(".me")) m.classList.remove("on"); if (ev.target === modal) fechar(); return; }
@@ -929,6 +1003,10 @@
     if (t.dataset.goto) { ev.preventDefault(); var alvo = t.dataset.goto; if (location.hash !== "#/" && location.hash !== "") { location.hash = "#/"; setTimeout(function () { var el = document.getElementById(alvo); if (el) el.scrollIntoView(); }, 80); } else { var el2 = document.getElementById(alvo); if (el2) el2.scrollIntoView({ behavior: "smooth" }); } return; }
     if (t.dataset.scroll) { ev.preventDefault(); var sc = document.getElementById(t.dataset.scroll); if (sc) sc.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     var a = t.dataset.act, id = t.dataset.id;
+    if (a === "sugerir") { if (!precisaConta(abrirSugerir)) return; return abrirSugerir(); }
+    if (a === "interesse") { var di = +id, qq = t.dataset.q === "1"; if (!precisaConta(function () { acao(function () { return API.interesse(di, true); }, "Guardado nos seus interesses", ["dest", "dest:meus"]); })) return;
+      acao(function () { return API.interesse(di, qq); }, qq ? "Guardado nos seus interesses" : "Removido dos interesses", ["dest", "dest:meus"]); return; }
+    if (a === "dmod") { acao(function () { return API.moderarDestaque(+id, t.dataset.e); }, "Actualizado", ["dest", "admin:dest"]); return; }
     if (a === "tier-tab") { document.querySelectorAll("[data-act=tier-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b === t)); }); document.querySelectorAll("[data-tiers]").forEach(function (x) { x.hidden = x.getAttribute("data-tiers") !== id; }); return; }
     if (t.tagName === "A") ev.preventDefault();
     if (a === "menu") { var mm = document.getElementById("meMenu"); mm.classList.toggle("on"); t.setAttribute("aria-expanded", mm.classList.contains("on")); return; }
@@ -1000,6 +1078,10 @@
         var e = evento(id), res = await acao(function () { return API.participar(id, val("tipo"), val("objectivo"), !!fd.get("b2b")); }, null, ["part:" + id, "memb:" + e.grupo, "admin:vendas", "insc:" + id]);
         sucesso(evento(id) || e, res); return;
       }
+      if (k === "sugerir") {
+        await acao(function () { return API.sugerirDestaque({ titulo: val("titulo"), inicio: val("inicio"), cidade: val("cidade"), pais: val("pais"), local: val("local"), url: val("url"), categoria: val("categoria"), resumo: val("resumo") }); }, null, ["admin:dest"]);
+        abrir('<div class="okmark">' + ic("check") + '</div><h2 id="mTitle">Obrigado!</h2><p class="small">A sugestão vai ser verificada pela equipa GiLF e aparece nos Destaques depois de aprovada.</p><button class="btn btn--line" type="button" data-close>Fechar</button>'); return;
+      }
       if (k === "comentar") { if (!precisaConta()) return; await acao(function () { return API.comentar(id, val("t")); }, null, ["com:" + id]); return; }
       if (k === "post") { await acao(function () { return API.publicar(id, val("t")); }, "Publicado", ["posts:" + id]); return; }
       if (k === "checkin") { await fazerCheckIn(id, val("codigo")); var inp = document.querySelector('[data-form=checkin] input'); if (inp) { inp.value = ""; inp.focus(); } return; }
@@ -1057,6 +1139,7 @@
     switch (seg[0]) {
       case "": pgInicio(); break;
       case "procurar": pgProcurar(q); break;
+      case "destaques": pgDestaques(q); break;
       case "publicar": case "organizar": pgPublicar(); break;
       case "evento": if (seg[2] === "editar") pgEditarEvento(seg[1]); else pgEvento(seg[1]); break;
       case "grupo": if (seg[2] === "novo-evento") pgNovoEvento(seg[1]); else if (seg[2] === "editar") pgEditarGrupo(seg[1]); else pgGrupo(seg[1], q); break;

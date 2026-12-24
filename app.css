@@ -546,3 +546,22 @@ body.busy .btn { pointer-events: none; opacity: .7; }
 @media (max-width: 1080px) { .tiers { grid-template-columns: repeat(2, 1fr); } .tier--top { transform: none; } .nums { grid-template-columns: repeat(3, 1fr); } .strip { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 860px) { .eds { grid-template-columns: 1fr; } .lux__card { display: none; } .lband { flex-direction: column; align-items: flex-start; padding: 30px 24px; } .lsec { padding: 56px 0; } }
 @media (max-width: 560px) { .tiers, .evtiers .tiers { grid-template-columns: 1fr; } .nums { grid-template-columns: repeat(2, 1fr); } .cd__u { min-width: 54px; } .cd__u b { font-size: 1.25rem; } .lux__in { padding: 48px 0 56px; min-height: 0; } .ltabs button { padding: 9px 16px; } }
+
+/* ===================== Destaques: Angola e o Mundo ===================== */
+.lux--d .lux__in { min-height: 0; padding: 64px 0 70px; }
+.lux--d h1 { font-size: clamp(2rem, 5vw, 3.6rem); }
+.dfil { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+.dfil input, .dfil select { padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); min-width: 0; }
+.dlist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.dsub { font-family: var(--serif); font-size: 1.3rem; margin: 18px 0 12px; }
+.dcard { display: grid; grid-template-columns: 84px 1fr; gap: 16px; padding: 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.dcard__d { border-radius: 14px; color: #fff; text-align: center; padding: 12px 6px; align-self: start; background: linear-gradient(150deg, var(--c1), var(--c2)); }
+.dcard__d b { display: block; font: 700 2rem/1 var(--serif); }
+.dcard__d span { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+.dcard__k { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.dcard h3 { font-size: 1.08rem; margin: 4px 0; }
+.dcard__r { margin: 8px 0 0; font-size: .88rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dcard__a { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.dcard__f { margin-top: 10px; font-size: .72rem; color: var(--faint); }
+@media (max-width: 900px) { .dlist { grid-template-columns: 1fr; } .dfil { grid-template-columns: 1fr 1fr; } .dfil input { grid-column: 1 / -1; } }
+@media (max-width: 480px) { .dcard { grid-template-columns: 1fr; } .dcard__d { display: flex; gap: 8px; align-items: baseline; justify-content: center; padding: 8px; } .dcard__d b { font-size: 1.4rem; } }

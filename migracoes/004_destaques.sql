@@ -1,0 +1,4 @@
+-- GiLF Eventos — 004: Destaques de eventos (Angola e o Mundo). Aplicada no Supabase (migração ge_004_destaques).
+-- Tabelas: destaques (eventos de terceiros, sem preços, com ligação à página de inscrição) e destaque_interesses.
+-- Vista pública: v_destaques. Funções: destaque_interesse, destaque_clique, sugerir_destaque.
+-- A IA diária insere com origem='ia'; sugestões dos utilizadores entram como 'pendente' e são aprovadas em Administração > Destaques.

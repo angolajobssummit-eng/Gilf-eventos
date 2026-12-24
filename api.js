@@ -126,6 +126,14 @@
       async checkIn(eid, cod) { return ok(await sb.rpc("check_in", { p_evento: eid, p_codigo: cod })); },
       async marcarPresenca(id, p) { ok(await sb.rpc("marcar_presenca", { p_inscricao: id, p_presente: p })); },
 
+      /* Destaques: eventos de terceiros (Angola e o Mundo), com ligação ao site oficial */
+      async destaques() { var r = await sb.from("v_destaques").select("*").order("inicio").limit(3000); return ok(r); },
+      async meusInteresses() { if (!me) return []; return ok(await sb.from("destaque_interesses").select("destaque_id").eq("perfil_id", me.id)).map(function (x) { return x.destaque_id; }); },
+      async interesse(id, quer) { return ok(await sb.rpc("destaque_interesse", { p_id: id, p_quer: quer })); },
+      async clique(id) { try { await sb.rpc("destaque_clique", { p_id: id }); } catch (e) { /* sem importância */ } },
+      async sugerirDestaque(o) { return ok(await sb.rpc("sugerir_destaque", { p_titulo: o.titulo, p_inicio: o.inicio, p_cidade: o.cidade, p_pais: o.pais, p_url: o.url, p_local: o.local || "", p_categoria: o.categoria || "", p_resumo: o.resumo || "" })); },
+      async adminDestaques(estado) { return ok(await sb.from("destaques").select("*").eq("estado", estado).order("inicio").limit(500)); },
+      async moderarDestaque(id, estado) { ok(await sb.from("destaques").update({ estado: estado }).eq("id", id)); },
       async adminResumo() { return ok(await sb.rpc("admin_resumo")); },
       async adminGrupos() {
         var r = await Promise.all([sb.from("grupos").select("*").order("criado_em", { ascending: false }), sb.from("v_grupos").select("id,n_membros")]);
@@ -381,4 +389,5 @@
   }
 
   window.GE_API = LIVE ? apiLive() : apiDemo();
+  if (!LIVE) ["destaques", "meusInteresses", "adminDestaques"].forEach(function (k) { window.GE_API[k] = window.GE_API[k] || function () { return Promise.resolve([]); }; });
 })();
