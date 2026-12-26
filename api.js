@@ -38,9 +38,9 @@
     var sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     var me = null;
     function G(r) { return { id: r.id, nome: r.nome, cidade: r.cidade, pais: r.pais || paisDe(r.cidade), categoria: r.categoria, temas: r.temas || [], descricao: r.descricao, desde: r.desde, estado: r.estado, destaque: r.destaque, criado_por: r.criado_por, nMembros: r.n_membros != null ? r.n_membros : 1 }; }
-    function E(r) { return { id: r.id, grupo: r.grupo_id, titulo: r.titulo, descricao: r.descricao, inicio: r.inicio, fim: r.fim, formato: r.formato, local: r.local, endereco: r.endereco, cidade: r.cidade, preco: r.preco, precoTexto: r.preco_texto, vagas: r.vagas, certificado: r.certificado, oficial: r.oficial, link: r.link, estado: r.estado, nConfirmados: r.n_confirmados || 0, bilhetes: r.bilhetes || [], vendidos: r.vendidos || {}, moeda: r.moeda || "AOA", imagem: r.imagem || "", programa: r.programa || [] }; }
+    function E(r) { return { id: r.id, grupo: r.grupo_id, titulo: r.titulo, descricao: r.descricao, inicio: r.inicio, fim: r.fim, formato: r.formato, local: r.local, endereco: r.endereco, cidade: r.cidade, preco: r.preco, precoTexto: r.preco_texto, vagas: r.vagas, certificado: r.certificado, oficial: r.oficial, link: r.link, estado: r.estado, nConfirmados: r.n_confirmados || 0, bilhetes: r.bilhetes || [], vendidos: r.vendidos || {}, moeda: r.moeda || "AOA", imagem: r.imagem || "", programa: r.programa || [], patrocinado: !!r.patrocinado }; }
     function eventoRow(o) {
-      var r = {}; var map = { titulo: "titulo", descricao: "descricao", inicio: "inicio", fim: "fim", formato: "formato", local: "local", endereco: "endereco", cidade: "cidade", preco: "preco", precoTexto: "preco_texto", vagas: "vagas", certificado: "certificado", oficial: "oficial", link: "link", estado: "estado", grupo: "grupo_id", bilhetes: "bilhetes", moeda: "moeda", imagem: "imagem" };
+      var r = {}; var map = { titulo: "titulo", descricao: "descricao", inicio: "inicio", fim: "fim", formato: "formato", local: "local", endereco: "endereco", cidade: "cidade", preco: "preco", precoTexto: "preco_texto", vagas: "vagas", certificado: "certificado", oficial: "oficial", link: "link", estado: "estado", grupo: "grupo_id", bilhetes: "bilhetes", moeda: "moeda", imagem: "imagem", patrocinado: "patrocinado" };
       Object.keys(map).forEach(function (k) { if (o[k] !== undefined) r[map[k]] = o[k]; });
       ["inicio", "fim"].forEach(function (k) { if (r[k]) r[k] = new Date(r[k]).toISOString(); });
       return r;
@@ -69,6 +69,7 @@
         var r = await Promise.all(q);
         var st = { user: null, grupos: ok(r[0]).map(G), eventos: ok(r[1]).map(E), membros: {}, rsvps: {}, pagamento: {} };
         try { var pg = await sb.from("definicoes").select("valor").eq("chave", "pagamento").maybeSingle(); st.pagamento = (pg.data && pg.data.valor) || {}; } catch (x) {}
+        try { var pl = await sb.from("definicoes").select("valor").eq("chave", "planos").maybeSingle(); st.planos = (pl.data && pl.data.valor) || {}; } catch (x) {}
         if (me) {
           var p = ok(r[2]) || {};
           st.user = { id: me.id, email: me.email, nome: p.nome || "", telefone: p.telefone || "", cidade: p.cidade || "", cargo: p.cargo || "", organizacao: p.organizacao || "", papel: p.papel || "membro" };

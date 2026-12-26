@@ -236,6 +236,7 @@
     var m = P.reduce(function (a, b) { return b.t.preco < a.t.preco ? b : a; });
     return '<div class="desde"><small>Desde</small>' + (m.normal ? "<s>" + esc(kz(m.normal, e.moeda)) + "</s>" : "") + "<b>" + esc(kz(m.t.preco, e.moeda)) + "</b></div>";
   }
+  function pgGilf() { main.innerHTML = blocoGilf() || '<div class="wrap wiz"><h1>GiLF</h1><p>Sem edições publicadas.</p></div>'; }
   function blocoGilf(logado) {
     var O = oficiais(); if (!O.length) return "";
     var ED = edicoes(), prox = O[0], cid = ED.map(function (g) { return g.cidade; }), eb = ebFim(prox), ano = dt(prox.inicio).getFullYear();
@@ -279,7 +280,7 @@
   function interesses() { if (!ST.user) return []; var L = need("dest:meus", API.meusInteresses); return Array.isArray(L) ? L : []; }
   var DMAP = {};
   function capaDest(d) {
-    var img = d.imagem || "", k = cores(d.categoria);
+    var img = d.imagem || "/api/capa?id=" + d.id, k = cores(d.categoria);
     var data = '<div class="dcard__d" style="--c1:' + k[0] + ";--c2:" + k[1] + '"><b>' + esc(fDd.format(dD(d.inicio))) + "</b><span>" + esc(fDm.format(dD(d.inicio)).replace(".", "")) + "</span></div>";
     return '<div class="dcard__cov">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(d.titulo) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
       capa(d.categoria, d.titulo) + data + '<span class="dcard__city">' + esc(d.cidade || "") + "</span></div>";
@@ -301,7 +302,7 @@
     abrir('<div style="text-align:center"><div class="dcard__k" style="justify-content:center">' + esc(cat(d.categoria).nome || "Evento") + " · " + esc(d.cidade || "") + '</div><h2 id="mTitle" style="margin:6px 0 8px">' + esc(d.titulo) + "</h2>" +
       '<p class="small">' + esc(cap1(fDl.format(dD(d.inicio)))) + (d.local ? " · " + esc(d.local) : "") + '</p><p>Guardámos este evento nos seus interesses. A inscrição e os bilhetes são geridos pelo organizador, na página oficial.</p>' +
       '<a class="btn btn--lg btn--block" href="' + esc(d.url) + '" target="_blank" rel="noopener nofollow" data-clique="' + d.id + '">Abrir página oficial ↗</a>' +
-      '<p class="small" style="margin:12px 0 0">Tem um evento? <a class="linkbtn" href="#/publicar" data-close>Publique-o grátis no GiLF Eventos</a></p></div>');
+      '<p class="small" style="margin:12px 0 0">É o organizador? <a class="linkbtn" target="_blank" rel="noopener" href="' + wa("Olá! Sou da organização do evento «" + d.titulo + "» e quero gerir a página dele no GiLF Eventos (bilhetes, inscrições e destaque).") + '">Reivindique esta página</a> · <a class="linkbtn" href="#/publicar" data-close>Publique grátis</a></p></div>');
   }
   function pgDestaques(q) {
     var L = destaquesTodos(), meus = interesses(), reg = q.r || "", f = (q.q || "").toLowerCase(), c = q.cat || "", mes = q.mes || "";
@@ -333,10 +334,10 @@
   }
   function blocoDestaques() {
     var L = destaquesTodos(); if (!Array.isArray(L) || !L.length) return "";
-    var ang = L.filter(function (d) { return d.regiao === "angola"; }).slice(0, 4), mun = L.filter(function (d) { return d.regiao === "mundo"; }).slice(0, 4), meus = interesses();
-    return '<section class="sec sec--soft"><div class="wrap"><div class="sec__head"><h2>Destaques de eventos: Angola e o Mundo</h2><a class="link" href="#/destaques">Ver os ' + L.length + " eventos</a></div>" +
-      (ang.length ? '<h3 class="dsub">Em Angola</h3><div class="dlist dlist--2">' + ang.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") +
-      (mun.length ? '<h3 class="dsub">No mundo</h3><div class="dlist dlist--2">' + mun.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") + "</div></section>";
+    var ang = L.filter(function (d) { return d.regiao === "angola"; }).slice(0, 6), mun = L.filter(function (d) { return d.regiao === "mundo"; }).slice(0, 6), meus = interesses();
+    return '<section class="sec sec--soft"><div class="wrap"><div class="sec__head"><h2>Agenda: Angola e o Mundo</h2><a class="link" href="#/destaques">Ver os ' + L.length + " eventos</a></div>" +
+      (ang.length ? '<div class="sec__head"><h3 class="dsub">Em Angola</h3><a class="link" href="#/destaques?r=angola">Todos em Angola</a></div><div class="dlist">' + ang.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") +
+      (mun.length ? '<div class="sec__head" style="margin-top:28px"><h3 class="dsub">No mundo</h3><a class="link" href="#/destaques?r=mundo">Todos no mundo</a></div><div class="dlist">' + mun.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") + "</div></section>";
   }
   function abrirSugerir() {
     abrir('<h2 id="mTitle">Sugerir um evento</h2><p class="small">Conhece um evento em Angola ou no mundo que deve estar nos Destaques? Indique o site oficial. A equipa GiLF verifica antes de publicar.</p>' +
@@ -354,44 +355,53 @@
     var r = document.getElementById("topR");
     if (ST.user) {
       r.innerHTML = '<a class="iconbtn" href="#/procurar" aria-label="Pesquisar">' + ic("search") + "</a>" +
-        (isAdmin() ? '<a class="tlink tlink--hide" href="#/admin">' + ic("shield") + " Administração</a>" : '<a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a>') + '<a class="tlink tlink--hide" href="#/destaques">Destaques</a><a class="tlink tlink--hide" href="#/publicar">Publicar evento</a>' +
+        (isAdmin() ? '<a class="tlink tlink--hide" href="#/admin">' + ic("shield") + " Administração</a>" : '<a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a>') + '<a class="tlink tlink--hide" href="#/destaques">Agenda</a><a class="tlink tlink--hide" href="#/gilf">GiLF 2027</a><a class="tlink tlink--hide" href="#/publicar">Publicar evento</a>' +
         '<div class="me"><button class="me__btn" type="button" data-act="menu" aria-label="Menu da conta" aria-expanded="false" aria-controls="meMenu">' + av(ST.user.nome || ST.user.email) + "</button>" +
         '<div class="menu" id="meMenu"><div style="padding:8px 12px"><b>' + esc(ST.user.nome || ST.user.email) + '</b><div class="small">' + pontos() + " pontos de liderança</div></div><hr>" +
         '<a href="#/conta">Os meus eventos</a><a href="#/conta?tab=grupos">Os meus grupos</a><a href="#/criar-grupo">Criar grupo</a><a href="#/conta?tab=perfil">Perfil</a>' +
         (isAdmin() ? '<hr><a href="#/admin">Administração</a>' : "") + '<hr><button type="button" data-act="sair">Sair</button></div></div>';
     } else {
       r.innerHTML = '<a class="iconbtn" href="#/procurar" aria-label="Pesquisar">' + ic("search") + "</a>" +
-        '<a class="tlink tlink--hide" href="#/destaques">Destaques</a><a class="tlink tlink--hide" href="#/publicar">Publicar evento</a><a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a><button class="tlink" style="border:0;background:none" type="button" data-act="entrar">Entrar</button>' +
+        '<a class="tlink tlink--hide" href="#/destaques">Agenda</a><a class="tlink tlink--hide" href="#/gilf">GiLF 2027</a><a class="tlink tlink--hide" href="#/publicar">Publicar evento</a><button class="tlink" style="border:0;background:none" type="button" data-act="entrar">Entrar</button>' +
         '<button class="btn btn--sm" type="button" data-act="registar">Registar</button>';
     }
   }
 
   /* ================= páginas públicas ================= */
+  function faixaGilf() {
+    var ED = edicoes(); if (!ED.length) return "";
+    return '<section class="sec"><div class="wrap"><div class="gband"><div class="gband__t"><span class="spons">Patrocinado</span><span class="lux__k">GiLF ' + dt(ED[0].ev[0].inicio).getFullYear() + '</span><h2>Fórum Global de Investimento e Liderança e Gala Prémios Líderes Angola Global</h2><p>' + ED.length + ' edições, ' + ED.length + ' países. Fórum às 10h00 e Gala às 19h00, hora local.</p><a class="btn btn--gold" href="#/gilf">Ver edições e bilhetes</a></div>' +
+      '<div class="gband__eds">' + ED.map(function (g) { var e0 = g.ev[0]; return '<a class="gband__ed" href="#/evento/' + e0.id + '"' + (g.img ? ' style="background-image:url(' + esc(g.img) + ')"' : "") + '><b>' + esc(g.cidade) + "</b><span>" + esc(dataLocal(e0)) + "</span></a>"; }).join("") + "</div></div></div></section>";
+  }
   function pgInicio() {
     var ev = proximos(), cidade = (ST.user && D.cidades.indexOf(ST.user.cidade) >= 0 && ST.user.cidade) || "Luanda";
-    var online = ev.filter(function (e) { return e.formato === "online"; }).slice(0, 4);
-    var perto = ev.filter(function (e) { return e.cidade === cidade && e.formato !== "online"; }).slice(0, 4);
-    if (!perto.length) perto = ev.filter(function (e) { return e.formato !== "online"; }).slice(0, 4);
+    var L = destaquesTodos(); L = Array.isArray(L) ? L : [];
+    var spons = ev.filter(function (e) { return e.patrocinado; });
+    var org = ev.filter(function (e) { return !e.oficial; });
+    var perto = org.filter(function (e) { return e.cidade === cidade && e.formato !== "online"; }).slice(0, 8);
+    if (perto.length < 4) perto = org.slice(0, 8);
     var meus = ev.filter(function (e) { return rsvp(e.id); });
     var aprovados = ST.grupos.filter(function (g) { return g.estado === "aprovado"; });
-    var topo;
-    if (ST.user) {
-      topo = blocoGilf(true) + '<section class="welcome"><div class="wrap"><h1>Olá, ' + esc((ST.user.nome || "").split(" ")[0] || "bem-vindo") + "</h1>" +
-        (meus.length ? '<div class="sec__head" style="margin-top:18px"><h2>Os seus próximos eventos</h2><a class="link" href="#/conta">Ver todos</a></div>' + grade(meus.slice(0, 4).map(cardEvento))
-          : '<p class="muted">Ainda não tem eventos marcados. Explore abaixo e junte-se a um grupo perto de si.</p>') + "</div></section>";
-    } else {
-      var total = aprovados.reduce(function (a, g) { return a + g.nMembros; }, 0);
-      topo = blocoGilf() + '<section class="hero hero--rede"><div class="wrap hero__in"><div><span class="lux__k" style="color:var(--gold)">GiLF Eventos · a rede</span>' +
-        "<h2 class=\"hero__h\">A plataforma de quem <em>lidera</em>: onde os interesses viram negócios e amizades</h2>" +
-        "<p>Encontre grupos de líderes, investidores, empreendedores e da diáspora angolana. Participe em encontros todos os meses, perto de si ou online. O GiLF acontece uma vez por ano; a rede, todos os dias.</p>" +
-        '<div class="btns"><button class="btn btn--lg" type="button" data-act="registar">Juntar-me ao GiLF Eventos</button><a class="btn btn--line btn--lg" href="#/procurar">Ver eventos</a></div></div>' +
-        '<div class="collage" aria-hidden="true"><div class="c1">' + capa("lideranca", "hero1") + '</div><div class="c2">' + capa("digital", "hero2") + '</div><div class="c3">' + capa("investimento", "hero3") + "</div>" +
-        (total > 20 ? '<div class="bubble"><span class="stack">' + av("A D", "av--s") + av("B K", "av--s") + av("K F", "av--s") + "</span>" + total.toLocaleString("pt-PT") + " membros</div>" : "") + "</div></div></section>";
-    }
-    main.innerHTML = topo + blocoDestaques() +
-      '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Eventos perto de ' + esc(cidade) + '</h2><a class="link" href="#/procurar?cidade=' + encodeURIComponent(cidade) + '">Ver todos os eventos</a></div>' + grade(perto.map(cardEvento)) + "</div></section>" +
-      (online.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Próximos eventos online</h2><a class="link" href="#/procurar?formato=online">Ver todos</a></div>' + grade(online.map(cardEvento)) + "</div></section>" : "") +
-      '<section class="sec" id="categorias"><div class="wrap"><div class="sec__head"><h2>Explore as principais categorias</h2></div><div class="cats">' +
+    var nCid = {}, nPais = {}; L.forEach(function (d) { nCid[d.cidade] = 1; nPais[d.pais] = 1; }); ev.forEach(function (e) { if (e.cidade) nCid[e.cidade] = 1; });
+    var total = L.length + ev.length;
+    var fotos = L.filter(function (d) { return d.imagem; }).concat(L.filter(function (d) { return !d.imagem; })).slice(0, 14).map(function (d) { return d.imagem || "/api/capa?id=" + d.id; });
+    fotos = ["img/edicoes/luanda.jpg"].concat(fotos.slice(0, 6), ["img/edicoes/dubai.jpg"], fotos.slice(6), ["img/edicoes/lisboa.jpg"]).slice(0, 16);
+    var chips = [["#/destaques?r=angola", "Angola"], ["#/destaques?q=Luanda", "Luanda"], ["#/destaques?r=mundo", "Mundo"], ["#/procurar?dia=fim-de-semana", "Este fim-de-semana"], ["#/procurar?formato=online", "Online"]]
+      .concat(D.categorias.slice(0, 6).map(function (c) { return ["#/destaques?cat=" + c.id, c.nome]; }));
+    var topo = '<section class="mk"><div class="mk__bg" aria-hidden="true">' + fotos.map(function (f, n) { return '<div class="mk__t" style="--d:' + (n % 5) + '">' + capa(D.categorias[n % D.categorias.length].id, "mk" + n) + '<img src="' + esc(f) + '" alt="" loading="' + (n < 8 ? "eager" : "lazy") + '" onerror="this.remove()"></div>'; }).join("") + "</div>" +
+      '<div class="wrap mk__in"><span class="lux__k">' + (ST.user ? "Olá, " + esc((ST.user.nome || "").split(" ")[0]) + " · " : "") + "A agenda de eventos de Angola e do mundo</span>" +
+      "<h1>Todos os eventos.<br><em>Um só lugar.</em></h1>" +
+      "<p>Conferências, feiras, fóruns, festivais, formações, concertos e encontros de negócios em Luanda, em Angola e no mundo. Descubra, guarde e inscreva-se. Os organizadores publicam grátis.</p>" +
+      '<form class="mk__q" data-form="mkq" role="search"><input name="q" type="search" placeholder="Que evento procura? Ex.: tecnologia, feira, Lisboa…" aria-label="Procurar eventos"><select name="r" aria-label="Onde"><option value="">Angola e Mundo</option><option value="angola">Angola</option><option value="mundo">Mundo</option></select><button class="btn btn--gold" type="submit">' + ic("search") + " Procurar</button></form>" +
+      '<div class="mk__chips">' + chips.map(function (c) { return '<a href="' + c[0] + '">' + esc(c[1]) + "</a>"; }).join("") + "</div>" +
+      '<div class="mk__stats"><span><b>' + total + "</b> eventos</span><span><b>" + Object.keys(nCid).length + "</b> cidades</span><span><b>" + Object.keys(nPais).length + '</b> países</span><span>Actualizada todos os dias</span></div>' +
+      '<div class="mk__btns"><a class="btn btn--lg" href="#/publicar">' + ic("plus") + ' Publicar o meu evento grátis</a><a class="btn btn--ghost btn--lg" href="#/destaques">Explorar a agenda</a></div></div></section>';
+    var minhas = ST.user && meus.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Os seus próximos eventos</h2><a class="link" href="#/conta">Ver todos</a></div>' + grade(meus.slice(0, 4).map(cardEvento)) + "</div></section>" : "";
+    var destq = spons.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Em destaque <span class="spons">Patrocinado</span></h2><a class="link" href="#/publicar?ver=planos">Destacar o meu evento</a></div>' + grade(spons.slice(0, 8).map(cardEvento)) + "</div></section>" : "";
+    main.innerHTML = topo + minhas + destq + blocoDestaques() +
+      (perto.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Publicados pelos organizadores</h2><a class="link" href="#/procurar">Ver todos</a></div>' + grade(perto.map(cardEvento)) + "</div></section>" : "") +
+      '<section class="sec" style="padding-top:0"><div class="wrap"><div class="obiz"><div><span class="lux__k">Para organizadores</span><h2>Publique grátis. Venda bilhetes. Chegue a quem decide.</h2><p>Página do evento, bilhetes por tipo, reservas, lista de espera e entrada por QR, sem custos para começar. Quando quiser mais público: destaque pago na página inicial, bilheteira GiLF e plano Pro.</p></div><div class="mk__btns"><a class="btn btn--gold btn--lg" href="#/publicar">Publicar evento</a><a class="btn btn--ghost btn--lg" href="#/publicar?ver=planos">Ver planos</a></div></div></div></section>' +
+      faixaGilf() + '<section class="sec" id="categorias"><div class="wrap"><div class="sec__head"><h2>Explore as principais categorias</h2></div><div class="cats">' +
         D.categorias.map(function (c) { var k = cores(c.id); return '<a class="cat" href="#/procurar?cat=' + c.id + '"><span class="cat__ic" style="--c1:' + k[0] + ";--c2:" + k[1] + '">' + ic(c.id) + "</span>" + esc(c.nome) + "</a>"; }).join("") + "</div></div></section>" +
       '<section class="sec sec--soft"><div class="wrap"><div class="sec__head"><h2>Grupos populares</h2><a class="link" href="#/procurar?tipo=grupos">Ver todos os grupos</a></div>' +
         grade(aprovados.slice().sort(function (a, b) { return (b.destaque ? 1e6 : 0) + b.nMembros - (a.destaque ? 1e6 : 0) - a.nMembros; }).slice(0, 6).map(cardGrupo), "grid--3") + "</div></section>" +
@@ -400,9 +410,7 @@
         '<a href="#/procurar"><div class="ill">' + ic("ticket") + '</div><h3>Encontre um evento</h3><p class="small" style="margin:0">Confirme a participação num toque. Entre com o bilhete QR e receba sugestões de reuniões B2B.</p></a>' +
         '<a href="#/criar-grupo"><div class="ill">' + ic("plus") + '</div><h3>Crie um grupo</h3><p class="small" style="margin:0">Lidere a comunidade da sua cidade ou sector, com o apoio da Luadeira e da marca GiLF.</p></a></div></div></section>' +
       '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Cidades</h2></div><div class="cities">' +
-        D.cidades.map(function (c, i) { var n = ev.filter(function (e) { return e.cidade === c; }).length; return '<a class="city" href="#/procurar?cidade=' + encodeURIComponent(c) + '">' + capa(D.categorias[i % D.categorias.length].id, "city" + c) + "<span>" + esc(c) + "<small>" + n + (n === 1 ? " evento" : " eventos") + "</small></span></a>"; }).join("") + "</div></div></section>" +
-      '<section class="sec"><div class="wrap"><div class="band"><div><h2>Leve o GiLF à sua cidade</h2><p>Crie um grupo e organize encontros com o apoio da Luadeira Digital Angola: inscrições, check-in por QR, lista de espera e ligação aos parceiros do GiLF.</p></div><a class="btn btn--lg" href="#/criar-grupo">Criar um grupo</a></div></div></section>' +
-      '<section class="sec" style="padding-top:0"><div class="wrap"><div class="band band--alt"><div><h2>Tem um evento? Publique-o aqui</h2><p>Crie a sua página de organizador e publique os seus eventos: bilhetes em Kz, lista de espera e entrada por QR.</p></div><a class="btn btn--lg" href="#/publicar">Publicar evento</a></div></div></section>';
+        D.cidades.map(function (c, i) { var n = ev.filter(function (e) { return e.cidade === c; }).length; return '<a class="city" href="#/procurar?cidade=' + encodeURIComponent(c) + '">' + capa(D.categorias[i % D.categorias.length].id, "city" + c) + "<span>" + esc(c) + "<small>" + n + (n === 1 ? " evento" : " eventos") + "</small></span></a>"; }).join("") + "</div></div></section>";
   }
 
   function pgPublicar() {
@@ -426,10 +434,22 @@
       '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Como funciona</h2></div><div class="how">' +
         passos.map(function (x) { return '<div class="how__c"><div class="ill">' + ic(x[0]) + "</div><h3>" + esc(x[1]) + '</h3><p class="small" style="margin:0">' + esc(x[2]) + "</p></div>"; }).join("") + "</div></div></section>" +
       '<section class="sec sec--soft"><div class="wrap"><div class="sec__head"><h2>Tudo o que o seu evento precisa</h2></div><ul class="incl">' + inclui.map(function (t) { return "<li>" + ic("check") + esc(t) + "</li>"; }).join("") + "</ul></div></section>" +
-      '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Quer mais visibilidade?</h2></div><div class="how">' +
-        '<div class="how__c"><div class="ill">' + ic("award") + '</div><h3>Evento em destaque</h3><p class="small" style="margin:0">O seu evento no topo da página inicial e na comunicação do GiLF, para chegar a líderes, investidores, empreendedores e à diáspora.</p><p class="small" style="margin:10px 0"><b>Valor sob consulta</b></p><a class="btn btn--sm btn--line" target="_blank" rel="noopener" href="' + wa("Olá! Quero destacar o meu evento no GiLF Eventos.") + '">Pedir destaque</a></div>' +
-        '<div class="how__c"><div class="ill">' + ic("star") + '</div><h3>Apoio da equipa GiLF</h3><p class="small" style="margin:0">Precisa de ajuda com o programa, os oradores, o local ou o protocolo? A equipa que organiza o GiLF Angola pode apoiar o seu evento.</p><p class="small" style="margin:10px 0"><b>Valor sob consulta</b></p><a class="btn btn--sm btn--line" target="_blank" rel="noopener" href="' + wa("Olá! Gostaria de apoio da equipa GiLF para organizar um evento.") + '">Falar com a equipa</a></div>' +
-      "</div></div></section>";
+      planosHTML();
+    if (/ver=planos/.test(location.hash)) setTimeout(function () { var pl = document.getElementById("planos"); if (pl) pl.scrollIntoView({ behavior: "smooth" }); }, 60);
+  }
+  function planosHTML() {
+    var P = ST.planos || {}, v = function (k, d) { return P[k] ? esc(P[k]) : d; };
+    var planos = [
+      { id: "gratis", nome: "Grátis", preco: "0 Kz", sub: "para sempre", itens: ["Eventos ilimitados, presenciais ou online", "Página do evento com programa, local e mapa", "Bilhetes por tipo e lotação; pagamento directo ao organizador", "Reservas, lista de espera e bilhete com QR", "Check-in pela câmara do telemóvel", "Lista de inscritos e exportação CSV"], cta: ["#/publicar?ver=1", "Começar grátis"] },
+      { id: "destaque", nome: "Destaque", preco: v("destaque", "Sob consulta"), sub: "por evento", top: true, itens: ["Selo «Patrocinado» e lugar em «Em destaque» na página inicial", "Primeiro lugar na pesquisa e na agenda da cidade", "Divulgação nas redes e na comunidade GiLF", "Relatório de visualizações e inscrições"], cta: [wa("Olá! Quero destacar o meu evento no GiLF Eventos."), "Destacar o meu evento"] },
+      { id: "bilheteira", nome: "Bilheteira GiLF", preco: v("bilheteira", "Taxa por bilhete"), sub: "só paga quando vende", itens: ["Nós recebemos os pagamentos (Multicaixa e transferência) e confirmamos os bilhetes", "Reconciliação e relatório de vendas", "Transferência do valor ao organizador após o evento", "Apoio no dia do evento"], cta: [wa("Olá! Quero vender os bilhetes do meu evento pela Bilheteira GiLF."), "Vender com a GiLF"] },
+      { id: "pro", nome: "Organizador Pro", preco: v("pro", "Sob consulta"), sub: "por mês", itens: ["Página de organizador verificada", "Todos os seus eventos com prioridade na pesquisa", "Lembretes aos inscritos por e-mail e WhatsApp", "Estatísticas e contactos para remarketing", "Apoio da equipa GiLF"], cta: [wa("Olá! Quero o plano Organizador Pro do GiLF Eventos."), "Quero o Pro"] }
+    ];
+    return '<section class="sec sec--soft" id="planos"><div class="wrap"><div class="lhead" style="text-align:center;max-width:720px;margin:0 auto 28px"><span class="lux__k">Planos para organizadores</span><h2>Publicar é grátis. Crescer é connosco.</h2><p class="muted">Comece sem custos. Pague só quando quiser mais público ou quando vender bilhetes.</p></div>' +
+      '<div class="plans">' + planos.map(function (p) { var ext = p.cta[0].indexOf("http") === 0;
+        return '<article class="plan' + (p.top ? " plan--top" : "") + '">' + (p.top ? '<span class="plan__tag">Mais procurado</span>' : "") + "<h3>" + esc(p.nome) + '</h3><div class="plan__p"><b>' + p.preco + "</b><span>" + esc(p.sub) + "</span></div><ul>" + p.itens.map(function (t) { return "<li>" + ic("check") + esc(t) + "</li>"; }).join("") + "</ul>" +
+          '<a class="btn ' + (p.top ? "btn--gold" : "btn--line") + ' btn--block" href="' + esc(p.cta[0]) + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">" + esc(p.cta[1]) + "</a></article>"; }).join("") + "</div>" +
+      '<div class="obiz" style="margin-top:28px"><div><span class="lux__k">Marcas e anunciantes</span><h2>Patrocine uma cidade ou uma categoria</h2><p>A sua marca em todos os eventos de Luanda, de tecnologia, de negócios ou de cultura: banners na agenda, na página do evento e na comunicação semanal.</p></div><div class="mk__btns"><a class="btn btn--gold btn--lg" target="_blank" rel="noopener" href="' + wa("Olá! Quero anunciar a minha marca no GiLF Eventos.") + '">Anunciar no GiLF Eventos</a></div></div></div></section>';
   }
 
   var calMes = null;
@@ -475,12 +495,25 @@
         return !txt || (e.titulo + " " + e.descricao + " " + (e.cidade || "") + " " + g.nome + " " + cat(g.categoria).nome).toLowerCase().indexOf(txt) >= 0;
       });
     }
+    var maisAgenda = "";
+    if (tipo !== "grupos" && (txt || q.cidade || q.cat || iv)) {
+      var LA = destaquesTodos(); LA = Array.isArray(LA) ? LA : [];
+      var ag = LA.filter(function (d) {
+        if (q.cidade && q.cidade !== "Online" && (d.cidade || "") !== q.cidade) return false;
+        if (q.cidade === "Online" || q.formato === "online") return false;
+        if (q.cat && d.categoria !== q.cat) return false;
+        if (iv) { var t0 = dD(d.inicio), t1 = dD(d.fim || d.inicio); if (t1 < iv[0] || t0 >= iv[1]) return false; }
+        return !txt || (d.titulo + " " + (d.resumo || "") + " " + (d.cidade || "") + " " + (d.pais || "") + " " + cat(d.categoria).nome).toLowerCase().indexOf(txt) >= 0;
+      });
+      if (ag.length) { var mi = interesses(); maisAgenda = '<div class="sec__head" style="margin-top:30px"><h2 style="font-size:1.3rem">Na agenda Angola e o Mundo <span class="small">(' + ag.length + ')</span></h2><a class="link" href="#/destaques' + qsBuild({ q: q.q || "" }) + '">Ver na agenda</a></div><div class="dlist">' + ag.slice(0, 12).map(function (d) { return cardDestaque(d, mi); }).join("") + "</div>"; }
+    }
     var tabQ = function (t) { var o = copia(q); o.tipo = t === "grupos" ? "grupos" : ""; if (t === "grupos") { o.dia = ""; o.formato = ""; o.preco = ""; } return "#/procurar" + qsBuild(o); };
     main.innerHTML = '<div class="wrap search-page"><div><h1 style="font-size:clamp(1.4rem,3vw,1.9rem)">' + titulo + "</h1>" +
       '<form class="filters" id="pq" role="search" style="margin:12px 0 6px"><input name="q" type="search" placeholder="Pesquisar eventos e grupos" aria-label="Pesquisar" value="' + esc(q.q || "") + '" style="flex:1 1 240px;border-radius:10px"><button class="btn btn--sm" type="submit">Pesquisar</button></form>' +
       '<div class="tabs"><a href="' + tabQ("eventos") + '" class="' + (tipo === "eventos" ? "on" : "") + '">Eventos</a><a href="' + tabQ("grupos") + '" class="' + (tipo === "grupos" ? "on" : "") + '">Grupos</a></div>' +
       filtros + '<p class="small">' + res.length + (tipo === "grupos" ? " grupos" : " eventos") + "</p>" +
       (tipo === "grupos" ? grade(res.map(cardGrupo), "grid--3") : res.length ? res.map(itemEvento).join("") : '<div class="empty">Nenhum evento com estes filtros.' + (temFiltro ? ' <button class="link" style="border:0;background:none" type="button" data-act="limpar">Limpar filtros</button>' : "") + "</div>") +
+      maisAgenda +
       "</div><aside>" + (tipo === "eventos" ? '<div class="cal" id="cal"></div>' : "") + "</aside></div>";
     main.querySelectorAll("[data-f]").forEach(function (s) { s.addEventListener("change", function () { var o = copia(q); o[s.dataset.f] = s.value; location.hash = "#/procurar" + qsBuild(o); }); });
     document.getElementById("pq").addEventListener("submit", function (ev) { ev.preventDefault(); var o = copia(q); o.q = new FormData(this).get("q"); location.hash = "#/procurar" + qsBuild(o); });
@@ -688,7 +721,8 @@
       '<label>Descrição<textarea name="descricao" required minlength="20" maxlength="5000" placeholder="O que vai acontecer, para quem é e o que levar">' + esc(e ? e.descricao : "") + "</textarea></label>" +
       '<label>Link com mais informação (opcional)<input name="link" type="url" value="' + esc(e ? e.link : "") + '" placeholder="https://"></label>' +
       '<label class="check"><input type="checkbox" name="certificado"' + (e && e.certificado ? " checked" : "") + "> Emitir certificado de participação</label>" +
-      (isAdmin() ? '<label class="check"><input type="checkbox" name="oficial"' + (e && e.oficial ? " checked" : "") + "> Evento oficial GiLF (destaque dourado)</label>" : "") +
+      (isAdmin() ? '<label class="check"><input type="checkbox" name="oficial"' + (e && e.oficial ? " checked" : "") + "> Evento oficial GiLF (destaque dourado)</label>" +
+        '<label class="check"><input type="checkbox" name="patrocinado"' + (e && e.patrocinado ? " checked" : "") + "> Evento patrocinado (aparece em «Em destaque» na página inicial)</label>" : "") +
       (e ? '<label>Estado<select name="estado">' + [["publicado", "Publicado"], ["rascunho", "Rascunho (só organizadores vêem)"], ["cancelado", "Cancelado"]].map(function (o) { return '<option value="' + o[0] + '"' + (e.estado === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" : "") +
       '<div class="btns"><button class="btn btn--lg" type="submit">' + (novo ? "Publicar evento" : "Guardar alterações") + '</button><a class="btn btn--line btn--lg" href="' + (e ? "#/evento/" + e.id : g ? "#/grupo/" + g.id : "#/admin/eventos") + '">Cancelar</a>' +
       (e ? '<button class="btn btn--line btn--lg danger" type="button" data-act="apagar-evento" data-id="' + e.id + '">' + ic("trash") + " Apagar</button>" : "") + "</div></form>";
@@ -1116,6 +1150,7 @@
     ev.preventDefault(); var fd = new FormData(f), id = f.dataset.id, btn = f.querySelector("[type=submit]");
     function val(n) { return String(fd.get(n) || "").trim(); }
     if (btn) btn.disabled = true;
+    if (k === "mkq") { if (btn) btn.disabled = false; location.hash = "#/destaques" + qsBuild({ q: val("q"), r: val("r") }); return; }
     try {
       if (k === "registar") {
         var r = await API.registar({ nome: val("nome"), email: val("email"), telefone: val("telefone"), cidade: val("cidade"), password: fd.get("pw") });
@@ -1173,7 +1208,7 @@
         });
         var nums = dados.bilhetes.map(function (t) { return t.preco; }).filter(function (v) { return v != null; });
         dados.preco = !dados.bilhetes.length ? 0 : nums.length ? Math.min.apply(null, nums) : null;
-        if (isAdmin()) dados.oficial = !!fd.get("oficial");
+        if (isAdmin()) { dados.oficial = !!fd.get("oficial"); dados.patrocinado = !!fd.get("patrocinado"); }
         if (id) { dados.estado = val("estado") || "publicado"; await acao(function () { return API.editarEvento(id, dados); }, "Evento guardado", ["admin:"]); location.hash = "#/evento/" + id; }
         else { dados.grupo = gid; var nid = await acao(function () { return API.criarEvento(dados); }, "Evento publicado", ["admin:"]); location.hash = "#/evento/" + nid; }
         return;
@@ -1196,6 +1231,7 @@
       case "": pgInicio(); break;
       case "procurar": pgProcurar(q); break;
       case "destaques": pgDestaques(q); break;
+      case "gilf": pgGilf(); break;
       case "publicar": case "organizar": pgPublicar(); break;
       case "evento": if (seg[2] === "editar") pgEditarEvento(seg[1]); else pgEvento(seg[1]); break;
       case "grupo": if (seg[2] === "novo-evento") pgNovoEvento(seg[1]); else if (seg[2] === "editar") pgEditarGrupo(seg[1]); else pgGrupo(seg[1], q); break;
