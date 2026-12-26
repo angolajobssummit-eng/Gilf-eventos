@@ -6,7 +6,6 @@ const SITE = "https://gilf-evento.com";
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const MES = new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric", timeZone: "UTC" });
 const DIA = new Intl.DateTimeFormat("pt-PT", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const FOTO = { Luanda: "/img/edicoes/luanda.jpg", Dubai: "/img/edicoes/dubai.jpg", Lisboa: "/img/edicoes/lisboa.jpg" };
 async function get(path) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
   try { const r = await fetch(URL_DB + path, { signal: ctl.signal, headers: { apikey: CHAVE, Authorization: "Bearer " + CHAVE } }); return r.ok ? await r.json() : []; }
@@ -27,7 +26,7 @@ module.exports = async (req, res) => {
     description: String(e.descricao || "").slice(0, 300), url: SITE + "/#/evento/" + e.id, organizer: { "@type": "Organization", name: "Luadeira Digital Angola", url: "https://www.gilf-angola.com" } }));
   D.forEach((d) => ld.push({ "@type": "Event", name: d.titulo, startDate: d.inicio, endDate: d.fim || d.inicio, eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: { "@type": "Place", name: d.local || d.cidade, address: { "@type": "PostalAddress", addressLocality: d.cidade, addressCountry: d.pais } },
-    image: d.imagem ? [d.imagem] : FOTO[d.cidade] ? [SITE + FOTO[d.cidade]] : undefined, description: d.resumo || d.titulo, url: d.url }));
+    image: d.imagem ? [d.imagem] : undefined, description: d.resumo || d.titulo, url: d.url }));
   const grupos = {};
   D.forEach((d) => { const k = MES.format(new Date(d.inicio + "T12:00:00Z")); (grupos[k] = grupos[k] || []).push(d); });
   const card = (d) => '<li><time datetime="' + esc(d.inicio) + '">' + esc(DIA.format(new Date(d.inicio + "T12:00:00Z"))) + (d.fim && d.fim !== d.inicio ? " – " + esc(DIA.format(new Date(d.fim + "T12:00:00Z"))) : "") + "</time><div><h3>" + esc(d.titulo) + "</h3><p>" + esc([d.local, d.cidade, d.pais].filter(Boolean).join(" · ")) + "</p>" + (d.resumo ? "<p>" + esc(d.resumo) + "</p>" : "") +

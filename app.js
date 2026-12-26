@@ -277,9 +277,9 @@
   function dD(s) { return new Date(s + "T00:00:00Z"); }
   function destaquesTodos() { var L = need("dest", API.destaques); return Array.isArray(L) ? L : L; }
   function interesses() { if (!ST.user) return []; var L = need("dest:meus", API.meusInteresses); return Array.isArray(L) ? L : []; }
-  var DMAP = {}, FOTO_CIDADE = { "Luanda": "img/edicoes/luanda.jpg", "Dubai": "img/edicoes/dubai.jpg", "Lisboa": "img/edicoes/lisboa.jpg" };
+  var DMAP = {};
   function capaDest(d) {
-    var img = d.imagem || FOTO_CIDADE[d.cidade] || "", k = cores(d.categoria);
+    var img = d.imagem || "", k = cores(d.categoria);
     var data = '<div class="dcard__d" style="--c1:' + k[0] + ";--c2:" + k[1] + '"><b>' + esc(fDd.format(dD(d.inicio))) + "</b><span>" + esc(fDm.format(dD(d.inicio)).replace(".", "")) + "</span></div>";
     return '<div class="dcard__cov">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(d.titulo) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
       capa(d.categoria, d.titulo) + data + '<span class="dcard__city">' + esc(d.cidade || "") + "</span></div>";
