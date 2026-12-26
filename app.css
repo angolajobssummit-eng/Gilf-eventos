@@ -693,3 +693,25 @@ body.busy .btn { pointer-events: none; opacity: .7; }
 [data-theme="dark"] .mk__q { background: #1b1712; } [data-theme="dark"] .mk__q input, [data-theme="dark"] .mk__q select { color: #f3ede2; }
 .mk h1, .obiz h2, .gband h2, .gband__t h2 { color: #fff; }
 .plan--top h3 { color: #e2c475; }
+/* Pacotes */
+.durs { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.durs legend { font-weight: 600; margin-bottom: 6px; font-size: .9rem; }
+.dur { position: relative; display: block; cursor: pointer; }
+.dur input { position: absolute; opacity: 0; }
+.dur span { display: block; border: 1px solid var(--line, #e7dfcc); border-radius: 12px; padding: 10px 12px; text-align: center; }
+.dur b { display: block; }
+.dur small { color: var(--muted, #6b655c); font-size: .8rem; }
+.dur input:checked + span { border-color: var(--g3); background: var(--gold-l); box-shadow: 0 0 0 2px var(--g2) inset; }
+.dur input:focus-visible + span { outline: 2px solid var(--g3); outline-offset: 2px; }
+.paybox { border: 1px solid var(--line, #e7dfcc); border-radius: 16px; padding: 16px; margin: 12px 0; background: var(--gold-l); }
+.paybox > div small { display: block; color: var(--muted, #6b655c); }
+.paybox > div b { font: 700 1.8rem var(--serif); }
+.paybox dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0 0; font-size: .92rem; }
+.paybox dt { color: var(--muted, #6b655c); } .paybox dd { margin: 0; word-break: break-word; }
+.peds { display: grid; gap: 12px; }
+.ped { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line, #e7dfcc); border-radius: 16px; padding: 16px 18px; background: var(--card, #fff); }
+.ped h3 { margin: 4px 0; font-size: 1.05rem; }
+.ped__r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.adv { margin: 0 0 22px; border-radius: 16px; overflow: hidden; position: relative; background: #111; }
+.adv img { display: block; width: 100%; max-height: 220px; object-fit: cover; }
+.adv span { position: absolute; right: 10px; top: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: .7rem; padding: 3px 8px; border-radius: 99px; }

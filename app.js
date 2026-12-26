@@ -152,7 +152,7 @@
   /* ================= componentes ================= */
   function cardEvento(e) {
     var g = grupo(e.grupo) || {}, r = rsvp(e.id);
-    var badges = (e.oficial ? '<span class="badge badge--gold">Evento oficial</span>' : "") + (e.formato === "online" ? '<span class="badge">' + ic("video") + "Online</span>" : "") +
+    var badges = (e.oficial ? '<span class="badge badge--gold">Evento oficial</span>' : e.patrocinado ? '<span class="badge badge--gold">Patrocinado</span>' : "") + (e.bilheteira ? '<span class="badge badge--ok">Bilheteira GiLF</span>' : "") + (e.formato === "online" ? '<span class="badge">' + ic("video") + "Online</span>" : "") +
       (e.estado === "cancelado" ? '<span class="badge badge--brand">Cancelado</span>' : r ? (r.estado === "confirmado" ? '<span class="badge badge--ok">' + ic("check") + "Vai</span>" : '<span class="badge">Lista de espera</span>') : cheio(e) ? '<span class="badge badge--brand">Esgotado</span>' : "");
     return '<a class="ecard" href="#/evento/' + e.id + '"><div class="ratio">' + capa(catEvento(e), e.id, e.oficial, e.imagem, e.imagem ? e.cidade : '') + '<div class="badges">' + badges + "</div></div>" +
       '<div><div class="when">' + esc(quando(e.inicio, tzDe(e))) + "</div><h3>" + esc(e.titulo) + '</h3><div class="by">' + esc(g.nome || "") + "</div></div>" +
@@ -169,6 +169,7 @@
   function cardGrupo(g) {
     var n = proximos().filter(function (e) { return e.grupo === g.id; }).length;
     var tag = g.estado !== "aprovado" ? '<span class="badge badge--gold">' + (g.estado === "pendente" ? "Em análise" : "Rejeitado") + "</span>" : ST.membros[g.id] === "organizador" ? '<span class="badge badge--gold">Organizador</span>' : "";
+    if (g.pro) tag = '<span class="badge badge--ok">' + ic("check") + "Pro</span>" + tag;
     return '<a class="gcard" href="#/grupo/' + g.id + '"><div class="ratio">' + capa(g.categoria, g.id) + (tag ? '<div class="badges">' + tag + "</div>" : "") + "</div>" +
       "<div><h3>" + esc(g.nome) + '</h3><div class="by">' + esc(g.cidade) + "</div></div>" +
       '<div class="row"><span>' + g.nMembros + ' membros</span><span class="dot">' + (n ? n + (n === 1 ? " evento" : " eventos") : "Sem eventos marcados") + "</span>" + (souMembro(g.id) && ST.membros[g.id] !== "organizador" ? '<span class="badge badge--ok">Membro</span>' : "") + "</div></a>";
@@ -302,7 +303,7 @@
     abrir('<div style="text-align:center"><div class="dcard__k" style="justify-content:center">' + esc(cat(d.categoria).nome || "Evento") + " · " + esc(d.cidade || "") + '</div><h2 id="mTitle" style="margin:6px 0 8px">' + esc(d.titulo) + "</h2>" +
       '<p class="small">' + esc(cap1(fDl.format(dD(d.inicio)))) + (d.local ? " · " + esc(d.local) : "") + '</p><p>Guardámos este evento nos seus interesses. A inscrição e os bilhetes são geridos pelo organizador, na página oficial.</p>' +
       '<a class="btn btn--lg btn--block" href="' + esc(d.url) + '" target="_blank" rel="noopener nofollow" data-clique="' + d.id + '">Abrir página oficial ↗</a>' +
-      '<p class="small" style="margin:12px 0 0">É o organizador? <a class="linkbtn" target="_blank" rel="noopener" href="' + wa("Olá! Sou da organização do evento «" + d.titulo + "» e quero gerir a página dele no GiLF Eventos (bilhetes, inscrições e destaque).") + '">Reivindique esta página</a> · <a class="linkbtn" href="#/publicar" data-close>Publique grátis</a></p></div>');
+      '<p class="small" style="margin:12px 0 0">É o organizador? <a class="linkbtn" href="#/publicar" data-close>Publique a página oficial no GiLF Eventos, com bilhetes e destaque</a></p></div>');
   }
   function pgDestaques(q) {
     var L = destaquesTodos(), meus = interesses(), reg = q.r || "", f = (q.q || "").toLowerCase(), c = q.cat || "", mes = q.mes || "";
@@ -323,7 +324,7 @@
           '<select id="dR" aria-label="Região"><option value="">Angola e o Mundo</option><option value="angola"' + (reg === "angola" ? " selected" : "") + '>Angola</option><option value="mundo"' + (reg === "mundo" ? " selected" : "") + ">Mundo</option></select>" +
           '<select id="dC" aria-label="Categoria"><option value="">Todas as categorias</option>' + D.categorias.map(function (x) { return '<option value="' + x.id + '"' + (c === x.id ? " selected" : "") + ">" + esc(x.nome) + "</option>"; }).join("") + "</select>" +
           '<select id="dM" aria-label="Mês"><option value="">Todos os meses</option>' + meses.map(function (m) { return '<option value="' + m + '"' + (mes === m ? " selected" : "") + ">" + esc(cap1(fMesAno.format(new Date(m + "-15T12:00:00Z")))) + "</option>"; }).join("") + "</select></div>" +
-        (L === undefined ? carregando() : falhou(L) || (lista.length ? '<p class="small" style="margin:0 0 14px">' + lista.length + (lista.length === 1 ? " evento" : " eventos") + '</p><div class="dlist">' + lista.slice(0, lim).map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" +
+        (L === undefined ? carregando() : falhou(L) || (lista.length ? anuncioPara(q.r || "", q.cat || "") + '<p class="small" style="margin:0 0 14px">' + lista.length + (lista.length === 1 ? " evento" : " eventos") + '</p><div class="dlist">' + lista.slice(0, lim).map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" +
           (lista.length > lim ? '<p style="text-align:center;margin-top:22px"><a class="btn btn--line" href="' + u({}) + (qsBuild(q) ? "&" : "?") + "n=" + (lim + 60) + '">Ver mais eventos</a></p>' : "")
           : '<div class="empty">Nenhum evento com estes filtros. <button class="linkbtn" type="button" data-act="sugerir">Sugira um evento</button>.</div>')) +
         '<p class="small" style="margin-top:28px">Os eventos desta agenda são organizados por terceiros. Datas, locais e condições podem mudar: confirme sempre no site oficial. Encontrou um erro? <a class="link" target="_blank" rel="noopener" href="' + wa("Olá! Encontrei um erro num evento dos Destaques do GiLF Eventos: ") + '">Avise-nos</a>.</p>' +
@@ -335,7 +336,7 @@
   function blocoDestaques() {
     var L = destaquesTodos(); if (!Array.isArray(L) || !L.length) return "";
     var ang = L.filter(function (d) { return d.regiao === "angola"; }).slice(0, 6), mun = L.filter(function (d) { return d.regiao === "mundo"; }).slice(0, 6), meus = interesses();
-    return '<section class="sec sec--soft"><div class="wrap"><div class="sec__head"><h2>Agenda: Angola e o Mundo</h2><a class="link" href="#/destaques">Ver os ' + L.length + " eventos</a></div>" +
+    return '<section class="sec sec--soft"><div class="wrap"><div class="sec__head"><h2>Agenda: Angola e o Mundo</h2><a class="link" href="#/destaques">Ver os ' + L.length + " eventos</a></div>" + anuncioPara("", "") +
       (ang.length ? '<div class="sec__head"><h3 class="dsub">Em Angola</h3><a class="link" href="#/destaques?r=angola">Todos em Angola</a></div><div class="dlist">' + ang.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") +
       (mun.length ? '<div class="sec__head" style="margin-top:28px"><h3 class="dsub">No mundo</h3><a class="link" href="#/destaques?r=mundo">Todos no mundo</a></div><div class="dlist">' + mun.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") + "</div></section>";
   }
@@ -358,7 +359,7 @@
         (isAdmin() ? '<a class="tlink tlink--hide" href="#/admin">' + ic("shield") + " Administração</a>" : '<a class="tlink tlink--hide" href="#/criar-grupo">Criar grupo</a>') + '<a class="tlink tlink--hide" href="#/destaques">Agenda</a><a class="tlink tlink--hide" href="#/gilf">GiLF 2027</a><a class="tlink tlink--hide" href="#/publicar">Publicar evento</a>' +
         '<div class="me"><button class="me__btn" type="button" data-act="menu" aria-label="Menu da conta" aria-expanded="false" aria-controls="meMenu">' + av(ST.user.nome || ST.user.email) + "</button>" +
         '<div class="menu" id="meMenu"><div style="padding:8px 12px"><b>' + esc(ST.user.nome || ST.user.email) + '</b><div class="small">' + pontos() + " pontos de liderança</div></div><hr>" +
-        '<a href="#/conta">Os meus eventos</a><a href="#/conta?tab=grupos">Os meus grupos</a><a href="#/criar-grupo">Criar grupo</a><a href="#/conta?tab=perfil">Perfil</a>' +
+        '<a href="#/conta">Os meus eventos</a><a href="#/conta?tab=grupos">Os meus grupos</a><a href="#/criar-grupo">Criar grupo</a><a href="#/conta?tab=pacotes">Os meus pacotes</a><a href="#/conta?tab=perfil">Perfil</a>' +
         (isAdmin() ? '<hr><a href="#/admin">Administração</a>' : "") + '<hr><button type="button" data-act="sair">Sair</button></div></div>';
     } else {
       r.innerHTML = '<a class="iconbtn" href="#/procurar" aria-label="Pesquisar">' + ic("search") + "</a>" +
@@ -437,20 +438,64 @@
       planosHTML();
     if (/ver=planos/.test(location.hash)) setTimeout(function () { var pl = document.getElementById("planos"); if (pl) pl.scrollIntoView({ behavior: "smooth" }); }, 60);
   }
+  var NOME_PLANO = { destaque: "Destaque", bilheteira: "Bilheteira GiLF", pro: "Organizador Pro", anuncio: "Anúncio" };
+  function precos() { var P = ST.planos || {}, n = function (k) { var v = Number(P[k]); return P[k] !== "" && P[k] != null && !isNaN(v) && v >= 0 ? v : null; }; return { dia: n("destaque_dia"), pro: n("pro_mes"), anuncio: n("anuncio_mes"), taxa: n("bilheteira_taxa") }; }
   function planosHTML() {
-    var P = ST.planos || {}, v = function (k, d) { return P[k] ? esc(P[k]) : d; };
+    var R = precos();
     var planos = [
-      { id: "gratis", nome: "Grátis", preco: "0 Kz", sub: "para sempre", itens: ["Eventos ilimitados, presenciais ou online", "Página do evento com programa, local e mapa", "Bilhetes por tipo e lotação; pagamento directo ao organizador", "Reservas, lista de espera e bilhete com QR", "Check-in pela câmara do telemóvel", "Lista de inscritos e exportação CSV"], cta: ["#/publicar?ver=1", "Começar grátis"] },
-      { id: "destaque", nome: "Destaque", preco: v("destaque", "Sob consulta"), sub: "por evento", top: true, itens: ["Selo «Patrocinado» e lugar em «Em destaque» na página inicial", "Primeiro lugar na pesquisa e na agenda da cidade", "Divulgação nas redes e na comunidade GiLF", "Relatório de visualizações e inscrições"], cta: [wa("Olá! Quero destacar o meu evento no GiLF Eventos."), "Destacar o meu evento"] },
-      { id: "bilheteira", nome: "Bilheteira GiLF", preco: v("bilheteira", "Taxa por bilhete"), sub: "só paga quando vende", itens: ["Nós recebemos os pagamentos (Multicaixa e transferência) e confirmamos os bilhetes", "Reconciliação e relatório de vendas", "Transferência do valor ao organizador após o evento", "Apoio no dia do evento"], cta: [wa("Olá! Quero vender os bilhetes do meu evento pela Bilheteira GiLF."), "Vender com a GiLF"] },
-      { id: "pro", nome: "Organizador Pro", preco: v("pro", "Sob consulta"), sub: "por mês", itens: ["Página de organizador verificada", "Todos os seus eventos com prioridade na pesquisa", "Lembretes aos inscritos por e-mail e WhatsApp", "Estatísticas e contactos para remarketing", "Apoio da equipa GiLF"], cta: [wa("Olá! Quero o plano Organizador Pro do GiLF Eventos."), "Quero o Pro"] }
+      { id: "gratis", nome: "Grátis", preco: "0 Kz", sub: "para sempre", itens: ["Eventos ilimitados, presenciais ou online", "Página do evento com programa, local e mapa", "Bilhetes por tipo e lotação", "Reservas, lista de espera e bilhete com QR", "Check-in pela câmara do telemóvel", "Lista de inscritos e exportação CSV"], cta: "Começar grátis" },
+      { id: "destaque", nome: "Destaque", preco: R.dia != null ? kz(R.dia) : "Orçamento imediato", sub: R.dia != null ? "por dia · 7, 14 ou 30 dias" : "pedido e pagamento na plataforma", top: true, itens: ["Selo «Patrocinado» e lugar em «Em destaque» na página inicial", "Primeiro lugar na pesquisa", "Divulgação na comunidade GiLF", "Activação automática após o pagamento"], cta: "Destacar o meu evento" },
+      { id: "bilheteira", nome: "Bilheteira GiLF", preco: R.taxa != null ? String(R.taxa).replace(".", ",") + "%" : "Taxa por bilhete", sub: "por bilhete vendido · só paga quando vende", itens: ["Recebemos os pagamentos e confirmamos os bilhetes por si", "Reconciliação e relatório de vendas", "Transferência do valor ao organizador após o evento", "Selo «Bilheteira GiLF» na página do evento"], cta: "Activar a Bilheteira" },
+      { id: "pro", nome: "Organizador Pro", preco: R.pro != null ? kz(R.pro) : "Orçamento imediato", sub: R.pro != null ? "por mês · 1, 3, 6 ou 12 meses" : "pedido e pagamento na plataforma", itens: ["Selo «Pro» verificado na sua página", "Os seus eventos primeiro na pesquisa", "Estatísticas e contactos dos inscritos", "Apoio prioritário da equipa GiLF"], cta: "Quero o Pro" }
     ];
-    return '<section class="sec sec--soft" id="planos"><div class="wrap"><div class="lhead" style="text-align:center;max-width:720px;margin:0 auto 28px"><span class="lux__k">Planos para organizadores</span><h2>Publicar é grátis. Crescer é connosco.</h2><p class="muted">Comece sem custos. Pague só quando quiser mais público ou quando vender bilhetes.</p></div>' +
-      '<div class="plans">' + planos.map(function (p) { var ext = p.cta[0].indexOf("http") === 0;
-        return '<article class="plan' + (p.top ? " plan--top" : "") + '">' + (p.top ? '<span class="plan__tag">Mais procurado</span>' : "") + "<h3>" + esc(p.nome) + '</h3><div class="plan__p"><b>' + p.preco + "</b><span>" + esc(p.sub) + "</span></div><ul>" + p.itens.map(function (t) { return "<li>" + ic("check") + esc(t) + "</li>"; }).join("") + "</ul>" +
-          '<a class="btn ' + (p.top ? "btn--gold" : "btn--line") + ' btn--block" href="' + esc(p.cta[0]) + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">" + esc(p.cta[1]) + "</a></article>"; }).join("") + "</div>" +
-      '<div class="obiz" style="margin-top:28px"><div><span class="lux__k">Marcas e anunciantes</span><h2>Patrocine uma cidade ou uma categoria</h2><p>A sua marca em todos os eventos de Luanda, de tecnologia, de negócios ou de cultura: banners na agenda, na página do evento e na comunicação semanal.</p></div><div class="mk__btns"><a class="btn btn--gold btn--lg" target="_blank" rel="noopener" href="' + wa("Olá! Quero anunciar a minha marca no GiLF Eventos.") + '">Anunciar no GiLF Eventos</a></div></div></div></section>';
+    return '<section class="sec sec--soft" id="planos"><div class="wrap"><div class="lhead" style="text-align:center;max-width:720px;margin:0 auto 28px"><span class="lux__k">Planos para organizadores</span><h2>Publicar é grátis. Crescer é connosco.</h2><p class="muted">Escolha o pacote, pague por referência bancária e o pacote fica activo assim que o pagamento é confirmado. Tudo aqui, na plataforma.</p></div>' +
+      '<div class="plans">' + planos.map(function (p) {
+        var cta = p.id === "gratis" ? '<a class="btn btn--line btn--block" href="#/publicar?ver=1">' + esc(p.cta) + "</a>" : '<button class="btn ' + (p.top ? "btn--gold" : "btn--line") + ' btn--block" type="button" data-act="plano" data-id="' + p.id + '">' + esc(p.cta) + "</button>";
+        return '<article class="plan' + (p.top ? " plan--top" : "") + '">' + (p.top ? '<span class="plan__tag">Mais procurado</span>' : "") + "<h3>" + esc(p.nome) + '</h3><div class="plan__p"><b>' + esc(p.preco) + "</b><span>" + esc(p.sub) + "</span></div><ul>" + p.itens.map(function (t) { return "<li>" + ic("check") + esc(t) + "</li>"; }).join("") + "</ul>" + cta + "</article>"; }).join("") + "</div>" +
+      '<div class="obiz" style="margin-top:28px"><div><span class="lux__k">Marcas e anunciantes</span><h2>Anuncie na agenda de eventos</h2><p>O seu banner na agenda Angola e o Mundo, em toda a agenda ou só numa região ou categoria' + (R.anuncio != null ? ", por " + esc(kz(R.anuncio)) + " por mês" : "") + '. Pedido, pagamento e publicação aqui na plataforma.</p></div><div class="mk__btns"><button class="btn btn--gold btn--lg" type="button" data-act="plano" data-id="anuncio">Anunciar no GiLF Eventos</button></div></div></div></section>';
   }
+  function meusGruposOrg() { return ST.grupos.filter(function (g) { return g.estado === "aprovado" && (ST.membros[g.id] === "organizador" || isAdmin()); }); }
+  function abrirPlano(tipo) {
+    var R = precos(), gs = meusGruposOrg(), gid = gs.map(function (g) { return g.id; });
+    var evs = ST.eventos.filter(function (e) { return gid.indexOf(e.grupo) >= 0 && futuro(e) && e.estado === "publicado"; }).sort(porData);
+    var cab = '<span class="lux__k">Pacote</span><h2 id="mTitle" style="margin:4px 0 6px">' + esc(NOME_PLANO[tipo]) + "</h2>";
+    var semEv = '<p>Primeiro publique o evento que quer ' + (tipo === "bilheteira" ? "vender pela Bilheteira GiLF" : "destacar") + '.</p><a class="btn btn--block" href="#/publicar" data-close>Publicar um evento</a>';
+    var dur = function (ops, unid, preco) { return '<fieldset class="durs"><legend>Duração</legend>' + ops.map(function (n, i) { return '<label class="dur"><input type="radio" name="qtd" value="' + n + '"' + (i === 0 ? " checked" : "") + "><span><b>" + n + " " + (n === 1 ? unid[0] : unid[1]) + "</b><small>" + (preco != null ? esc(kz(preco * n)) : "valor indicado pela equipa") + "</small></span></label>"; }).join("") + "</fieldset>"; };
+    var selEv = '<label>Evento<select name="evento" required>' + evs.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.titulo) + " · " + esc(fCurta.format(dt(e.inicio))) + "</option>"; }).join("") + "</select></label>";
+    var corpo;
+    if (tipo === "destaque") corpo = evs.length ? selEv + dur([7, 14, 30], ["dia", "dias"], R.dia) : semEv;
+    else if (tipo === "bilheteira") corpo = evs.length ? selEv + '<p class="small">Os compradores pagam à Luadeira Digital Angola pela plataforma; nós confirmamos cada bilhete e transferimos o valor das vendas após o evento, descontada a taxa' + (R.taxa != null ? " de " + esc(String(R.taxa).replace(".", ",")) + "%" : "") + ' por bilhete vendido.</p><label class="check"><input type="checkbox" name="aceito" required> Aceito as condições da Bilheteira GiLF.</label>' : semEv;
+    else if (tipo === "pro") corpo = gs.length ? '<label>Página de organizador<select name="grupo" required>' + gs.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.nome) + "</option>"; }).join("") + "</select></label>" + dur([1, 3, 6, 12], ["mês", "meses"], R.pro)
+      : '<p>Primeiro crie a sua página de organizador.</p><a class="btn btn--block" href="#/criar-grupo" data-close>Criar página de organizador</a>';
+    else corpo = '<label>Empresa ou marca<input name="empresa" required maxlength="120"></label>' +
+      '<label>Onde aparece<select name="alvo"><option value="">Toda a agenda</option><option value="angola">Eventos em Angola</option><option value="mundo">Eventos no mundo</option>' + D.categorias.map(function (c) { return '<option value="cat:' + c.id + '">Categoria: ' + esc(c.nome) + "</option>"; }).join("") + "</select></label>" +
+      '<label>Imagem do banner (https://…, formato largo 1200×300)<input name="imagem" type="url" required pattern="https://.*" placeholder="https://"></label>' +
+      '<label>Ligação ao clicar (opcional)<input name="link" type="url" pattern="https://.*" placeholder="https://"></label>' + dur([1, 3, 6, 12], ["mês", "meses"], R.anuncio);
+    var pronto = !/Primeiro/.test(corpo);
+    abrir(cab + (pronto ? '<form class="form" data-form="plano" data-id="' + tipo + '">' + corpo + '<label>Observações (opcional)<textarea name="nota" rows="2" maxlength="600"></textarea></label><button class="btn btn--lg btn--block" type="submit">' + (tipo === "bilheteira" ? "Pedir activação" : "Continuar para o pagamento") + "</button></form>" : corpo));
+  }
+  var EST_PED = { orcamento: ["A calcular o valor", "badge--gold"], por_pagar: ["Por pagar", "badge--brand"], em_verificacao: ["Pagamento em verificação", "badge--gold"], activo: ["Activo", "badge--ok"], expirado: ["Terminado", ""], rejeitado: ["Recusado", "badge--brand"], cancelado: ["Cancelado", ""] };
+  function alvoPedido(p) { var e = evento(p.evento_id), g = grupo(p.grupo_id); return p.plano === "anuncio" ? (p.detalhes && p.detalhes.empresa) || "" : e ? e.titulo : g ? g.nome : ""; }
+  function pagamentoHTML(p) {
+    var P = ST.pagamento || {}, est = EST_PED[p.estado] || [p.estado, ""];
+    var topo = '<span class="lux__k">' + esc(NOME_PLANO[p.plano]) + '</span><h2 id="mTitle" style="margin:4px 0 6px">' + esc(alvoPedido(p) || NOME_PLANO[p.plano]) + '</h2><p><span class="badge ' + est[1] + '">' + esc(est[0]) + "</span> · Referência <b>" + esc(p.referencia) + "</b></p>";
+    if (p.estado === "orcamento") return topo + "<p>Recebemos o seu pedido. A equipa GiLF indica o valor aqui, em «A minha conta → Pacotes», normalmente no mesmo dia útil. Depois é só pagar por referência.</p>" + '<a class="btn btn--block" href="#/conta?tab=pacotes" data-close>Ver os meus pacotes</a>';
+    if (p.estado === "em_verificacao") return topo + "<p>" + (p.plano === "bilheteira" ? "A equipa GiLF está a analisar o pedido de Bilheteira." : "Estamos a confirmar o seu pagamento.") + " O pacote é activado automaticamente logo após a confirmação e o estado muda aqui na sua conta.</p>" + '<a class="btn btn--block" href="#/conta?tab=pacotes" data-close>Ver os meus pacotes</a>';
+    if (p.estado !== "por_pagar") return topo + (p.fim ? "<p>Válido até " + esc(fCurta.format(new Date(p.fim))) + ".</p>" : "") + (p.nota_admin ? '<p class="small">' + esc(p.nota_admin) + "</p>" : "");
+    return topo + '<div class="paybox"><div><small>Valor a pagar</small><b>' + esc(kz(p.valor || 0)) + "</b></div>" +
+      '<dl><dt>Titular</dt><dd>' + esc(P.titular || "Luadeira Digital Angola") + "</dd>" + (P.banco ? "<dt>Banco</dt><dd>" + esc(P.banco) + "</dd>" : "") + (P.iban ? "<dt>IBAN</dt><dd><b>" + esc(P.iban) + "</b></dd>" : "") + (P.mcx ? "<dt>Multicaixa Express</dt><dd>" + esc(P.mcx) + "</dd>" : "") + "<dt>Descritivo</dt><dd><b>" + esc(p.referencia) + "</b></dd></dl></div>" +
+      '<p class="small">Escreva a referência <b>' + esc(p.referencia) + '</b> no descritivo da transferência. Depois de pagar, indique abaixo o número da operação.</p>' +
+      '<form class="form" data-form="pedpago" data-id="' + esc(p.id) + '"><label>Número da operação ou nota do pagamento<input name="comp" maxlength="300" required placeholder="Ex.: n.º do talão / referência do banco"></label><button class="btn btn--lg btn--block" type="submit">Já paguei</button></form>';
+  }
+  function anuncioPara(regiao, catId) {
+    var A = need("anuncios", API.anuncios); if (!Array.isArray(A) || !A.length) return "";
+    var ok1 = A.filter(function (a) { return a.alvo && (a.alvo === regiao || (catId && a.alvo === "cat:" + catId)); });
+    var L = ok1.length ? ok1 : A.filter(function (a) { return !a.alvo; }); if (!L.length) return "";
+    var a = L[Math.floor(Math.random() * L.length)];
+    var img = '<img src="' + esc(a.imagem) + '" alt="' + esc(a.empresa || "Publicidade") + '" loading="lazy" referrerpolicy="no-referrer">';
+    return '<div class="adv">' + (a.link ? '<a href="' + esc(a.link) + '" target="_blank" rel="noopener sponsored">' + img + "</a>" : img) + "<span>Publicidade · " + esc(a.empresa || "") + "</span></div>";
+  }
+
 
   var calMes = null;
   function intervalo(dia) {
@@ -495,6 +540,8 @@
         return !txt || (e.titulo + " " + e.descricao + " " + (e.cidade || "") + " " + g.nome + " " + cat(g.categoria).nome).toLowerCase().indexOf(txt) >= 0;
       });
     }
+    if (tipo === "grupos") res.sort(function (a, b) { return (b.pro ? 1 : 0) - (a.pro ? 1 : 0); });
+    else res.sort(function (a, b) { var pa = (a.patrocinado ? 2 : 0) + ((grupo(a.grupo) || {}).pro ? 1 : 0), pb = (b.patrocinado ? 2 : 0) + ((grupo(b.grupo) || {}).pro ? 1 : 0); return pb - pa || porData(a, b); });
     var maisAgenda = "";
     if (tipo !== "grupos" && (txt || q.cidade || q.cat || iv)) {
       var LA = destaquesTodos(); LA = Array.isArray(LA) ? LA : [];
@@ -819,6 +866,15 @@
     if (tab === "grupos") {
       var gs = ST.grupos.filter(function (g) { return souMembro(g.id); });
       corpo = '<div class="sec__head"><h2>Os meus grupos</h2><a class="btn btn--sm" href="#/criar-grupo">' + ic("plus") + " Criar grupo</a></div>" + (gs.length ? grade(gs.map(cardGrupo), "grid--3") : '<div class="empty">Ainda não pertence a nenhum grupo. <a class="link" href="#/procurar?tipo=grupos">Explorar grupos</a></div>');
+    } else if (tab === "pacotes") {
+      var PP = need("ped:meus", API.meusPedidos);
+      corpo = '<div class="sec__head"><h2>Os meus pacotes</h2><a class="btn btn--sm" href="#/publicar?ver=planos">' + ic("plus") + " Novo pacote</a></div>" +
+        (PP === undefined ? carregando() : falhou(PP) || (PP.length ? '<div class="peds">' + PP.map(function (p) { var est = EST_PED[p.estado] || [p.estado, ""];
+          return '<article class="ped"><div><span class="lux__k">' + esc(NOME_PLANO[p.plano]) + "</span><h3>" + esc(alvoPedido(p) || NOME_PLANO[p.plano]) + '</h3><div class="small">Ref. ' + esc(p.referencia) + " · " + esc(fCurta.format(new Date(p.criado_em))) + (p.plano === "destaque" ? " · " + p.qtd + " dias" : p.plano === "pro" || p.plano === "anuncio" ? " · " + p.qtd + (p.qtd === 1 ? " mês" : " meses") : "") + (p.fim && p.estado === "activo" ? " · até " + esc(fCurta.format(new Date(p.fim))) : "") + "</div>" + (p.nota_admin ? '<div class="small">' + esc(p.nota_admin) + "</div>" : "") + "</div>" +
+            '<div class="ped__r"><span class="badge ' + est[1] + '">' + esc(est[0]) + "</span>" + (p.valor ? "<b>" + esc(kz(p.valor)) + "</b>" : "") +
+            (p.estado === "por_pagar" ? '<button class="btn btn--sm" type="button" data-act="pedver" data-id="' + p.id + '">Pagar</button>' : '<button class="btn btn--sm btn--line" type="button" data-act="pedver" data-id="' + p.id + '">Detalhes</button>') +
+            (["orcamento", "por_pagar", "em_verificacao"].indexOf(p.estado) >= 0 ? '<button class="linkbtn small" type="button" data-act="pedcancel" data-id="' + p.id + '">Cancelar</button>' : "") + "</div></article>"; }).join("") + "</div>"
+          : '<div class="empty">Ainda não tem pacotes. <a class="link" href="#/publicar?ver=planos">Ver os planos</a></div>'));
     } else if (tab === "perfil") {
       corpo = '<div style="max-width:620px"><h2>Perfil</h2><form class="form" data-form="perfil">' +
         '<label>Email<input value="' + esc(u.email || "") + '" disabled></label>' + camposPerfil(u) + '<div><button class="btn" type="submit">Guardar</button></div></form>' +
@@ -840,7 +896,7 @@
         (pass.length ? '<h2 style="margin-top:28px">Passados</h2>' + pass.map(itemEvento).join("") : "");
     }
     main.innerHTML = '<div class="wrap"><div class="phead">' + av(u.nome || u.email, "av--xl") + '<div><h1 style="margin:0">' + esc(u.nome || u.email) + '</h1><div class="muted">' + esc([u.cargo, u.organizacao].filter(Boolean).join(" · ")) + '</div><div class="small">' + esc(u.cidade || "") + " · " + Object.keys(ST.membros).length + " grupos · " + prox.length + " próximos eventos" + (isAdmin() ? ' · <a class="link" href="#/admin">Administrador</a>' : "") + "</div></div></div>" +
-      '<div class="tabs"><a href="#/conta" class="' + (tab === "eventos" ? "on" : "") + '">Os meus eventos</a><a href="#/conta?tab=grupos" class="' + (tab === "grupos" ? "on" : "") + '">Os meus grupos</a><a href="#/conta?tab=perfil" class="' + (tab === "perfil" ? "on" : "") + '">Perfil</a></div>' +
+      '<div class="tabs"><a href="#/conta" class="' + (tab === "eventos" ? "on" : "") + '">Os meus eventos</a><a href="#/conta?tab=grupos" class="' + (tab === "grupos" ? "on" : "") + '">Os meus grupos</a><a href="#/conta?tab=pacotes" class="' + (tab === "pacotes" ? "on" : "") + '">Pacotes</a><a href="#/conta?tab=perfil" class="' + (tab === "perfil" ? "on" : "") + '">Perfil</a></div>' +
       '<div style="padding:10px 0 40px">' + corpo + "</div></div>";
     desenharQRs(main);
   }
@@ -848,7 +904,7 @@
   /* ================= administração ================= */
   function adminNav(t) {
     return '<div class="adminhead"><div class="wrap"><div class="adminhead__t">' + ic("shield") + ' Administração</div><div class="tabs">' +
-      [["", "Resumo"], ["vendas", "Vendas"], ["grupos", "Grupos"], ["eventos", "Eventos"], ["utilizadores", "Utilizadores"], ["pagamentos", "Pagamentos"], ["moderacao", "Moderação"], ["destaques", "Destaques"]].map(function (x) { return '<a href="#/admin' + (x[0] ? "/" + x[0] : "") + '" class="' + (t === x[0] ? "on" : "") + '">' + x[1] + "</a>"; }).join("") + "</div></div></div>";
+      [["", "Resumo"], ["vendas", "Vendas"], ["grupos", "Grupos"], ["eventos", "Eventos"], ["utilizadores", "Utilizadores"], ["pagamentos", "Pagamentos"], ["moderacao", "Moderação"], ["destaques", "Destaques"], ["pacotes", "Pacotes"]].map(function (x) { return '<a href="#/admin' + (x[0] ? "/" + x[0] : "") + '" class="' + (t === x[0] ? "on" : "") + '">' + x[1] + "</a>"; }).join("") + "</div></div></div>";
   }
   function pgAdmin(sub, q) {
     if (!ST.user) { main.innerHTML = '<div class="wrap--n wiz"><h1>Administração</h1><p class="muted">Entre com uma conta de administrador.</p><button class="btn" type="button" data-act="entrar" data-then="#/admin">Entrar</button></div>'; return; }
@@ -888,6 +944,21 @@
           return "<tr><td><b>" + esc(u.nome || "—") + '</b><div class="small">' + esc([u.cargo, u.organizacao].filter(Boolean).join(" · ")) + '</div><div class="small">Desde ' + esc(fCurta.format(dt(u.criado_em))) + "</div></td><td>" + esc(u.email || "") + '<br><span class="small">' + esc(u.telefone || "") + '</span></td><td class="hide-s">' + esc(u.cidade || "") + "</td><td>" + (u.n_inscricoes || 0) + ' <span class="small">(' + (u.n_presencas || 0) + " presenças)</span></td><td>" +
             (u.demo ? '<span class="small">exemplo</span>' : '<select data-papel="' + esc(u.id) + '" aria-label="Papel de ' + esc(u.nome) + '"' + (ST.user.id === u.id ? " disabled" : "") + '><option value="membro"' + (u.papel === "membro" ? " selected" : "") + '>Membro</option><option value="admin"' + (u.papel === "admin" ? " selected" : "") + ">Administrador</option></select>") + "</td></tr>";
         }).join("") + "</tbody></table></div>" : '<div class="empty">Nenhum utilizador.</div>'));
+    } else if (sub === "pacotes") {
+      var pe = q.e || "", AP = need("admin:ped:" + pe, function () { return API.adminPedidos(pe); }), PR = ST.planos || {};
+      var fv = function (k) { return PR[k] == null ? "" : esc(String(PR[k])); };
+      corpo = '<div class="box" style="margin-bottom:22px"><h2 style="margin-top:0">Preços dos pacotes</h2><p class="small">Com o preço preenchido, o cliente vê o valor e paga logo. Vazio = a equipa indica o valor em cada pedido.</p>' +
+        '<form class="form" data-form="planos-precos"><div class="two"><label>Destaque (Kz por dia)<input name="destaque_dia" type="number" min="0" step="100" value="' + fv("destaque_dia") + '"></label><label>Organizador Pro (Kz por mês)<input name="pro_mes" type="number" min="0" step="100" value="' + fv("pro_mes") + '"></label></div>' +
+        '<div class="two"><label>Anúncio (Kz por mês)<input name="anuncio_mes" type="number" min="0" step="100" value="' + fv("anuncio_mes") + '"></label><label>Bilheteira GiLF (% por bilhete)<input name="bilheteira_taxa" type="number" min="0" max="50" step="0.5" value="' + fv("bilheteira_taxa") + '"></label></div><div><button class="btn" type="submit">Guardar preços</button></div></form></div>' +
+        '<div class="filters"><select id="apE" aria-label="Estado"><option value="">Todos os pedidos</option>' + Object.keys(EST_PED).map(function (k) { return '<option value="' + k + '"' + (pe === k ? " selected" : "") + ">" + esc(EST_PED[k][0]) + "</option>"; }).join("") + "</select></div>" +
+        (AP === undefined ? carregando() : falhou(AP) || (AP.length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Pedido</th><th>Cliente</th><th>Valor</th><th>Pagamento</th><th>Estado</th><th></th></tr></thead><tbody>' + AP.map(function (p) { var est = EST_PED[p.estado] || [p.estado, ""], d = p.detalhes || {};
+          return "<tr><td><b>" + esc(NOME_PLANO[p.plano]) + "</b> · " + esc(p.plano === "destaque" ? p.qtd + " dias" : p.plano === "bilheteira" ? "" : p.qtd + " mês(es)") + '<div class="small">' + esc(p.evento || p.grupo || d.empresa || "") + (d.alvo ? " · " + esc(d.alvo) : "") + "</div>" + (d.imagem ? '<div class="small"><a class="link" href="' + esc(d.imagem) + '" target="_blank" rel="noopener">Ver banner</a></div>' : "") + (d.nota ? '<div class="small">«' + esc(d.nota) + "»</div>" : "") + '<div class="small">Ref. ' + esc(p.referencia) + " · " + esc(fCurta.format(new Date(p.criado_em))) + "</div></td>" +
+            "<td>" + esc(p.nome || "") + '<div class="small">' + esc(p.email || "") + (p.telefone ? " · " + esc(p.telefone) : "") + "</div></td>" +
+            "<td>" + (p.valor != null ? esc(kz(p.valor)) : "—") + (["orcamento", "por_pagar"].indexOf(p.estado) >= 0 && p.plano !== "bilheteira" ? '<div><button class="linkbtn small" type="button" data-act="pvalor" data-id="' + p.id + '" data-v="' + (p.valor == null ? "" : p.valor) + '">' + (p.valor == null ? "Indicar valor" : "Alterar") + "</button></div>" : "") + "</td>" +
+            "<td>" + (p.comprovativo ? esc(p.comprovativo) + '<div class="small">' + (p.pago_em ? esc(fCurta.format(new Date(p.pago_em))) : "") + "</div>" : '<span class="small">—</span>') + "</td>" +
+            '<td><span class="badge ' + est[1] + '">' + esc(est[0]) + "</span>" + (p.fim && p.estado === "activo" ? '<div class="small">até ' + esc(fCurta.format(new Date(p.fim))) + "</div>" : "") + "</td>" +
+            "<td>" + (["orcamento", "por_pagar", "em_verificacao"].indexOf(p.estado) >= 0 ? '<button class="btn btn--sm" type="button" data-act="pdec" data-id="' + p.id + '" data-v="1">' + (p.plano === "bilheteira" ? "Aprovar" : "Confirmar pagamento e activar") + '</button> <button class="btn btn--line btn--sm" type="button" data-act="pdec" data-id="' + p.id + '" data-v="0">Recusar</button>' : "") + "</td></tr>"; }).join("") + "</tbody></table></div>"
+          : '<div class="empty">Nenhum pedido.</div>'));
     } else if (sub === "destaques") {
       var est2 = q.e || "pendente", AD = need("admin:dest:" + est2, function () { return API.adminDestaques(est2); });
       corpo = '<div class="filters"><select id="adE" aria-label="Estado">' + [["pendente", "Sugestões por aprovar"], ["publicado", "Publicados"], ["oculto", "Ocultos"]].map(function (o) { return '<option value="' + o[0] + '"' + (est2 === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
@@ -945,6 +1016,7 @@
     } else return pgNada();
     main.innerHTML = adminNav(sub === "novo-evento" ? "eventos" : sub) + '<div class="wrap" style="padding:24px 0 50px">' + corpo + "</div>";
     if (sub === "novo-evento") ligarFormEvento();
+    var apE = document.getElementById("apE"); if (apE) apE.addEventListener("change", function () { location.hash = "#/admin/pacotes" + (apE.value ? "?e=" + apE.value : ""); });
     var adE = document.getElementById("adE"); if (adE) adE.addEventListener("change", function () { location.hash = "#/admin/destaques?e=" + adE.value; });
     var aF = document.getElementById("aF"); if (aF) aF.addEventListener("change", function () { var o = copia(q); o.f = aF.value; location.hash = "#/admin/" + sub + qsBuild(o); });
     var aE = document.getElementById("aE"); if (aE) aE.addEventListener("change", function () { var o = copia(q); o.e = aE.value; location.hash = "#/admin/" + sub + qsBuild(o); });
@@ -1093,6 +1165,13 @@
       API.clique(dd.id); API.interesse(dd.id, true).catch(function () {}); window.open(dd.url, "_blank", "noopener"); return; }
     if (a === "interesse") { var di = +id, qq = t.dataset.q === "1"; if (!precisaConta(function () { acao(function () { return API.interesse(di, true); }, "Guardado nos seus interesses", ["dest", "dest:meus"]); }, "Crie a sua conta gratuita para guardar este evento nos seus interesses e receber os lembretes.")) return;
       acao(function () { return API.interesse(di, qq); }, qq ? "Guardado nos seus interesses" : "Removido dos interesses", ["dest", "dest:meus"]); return; }
+    if (a === "plano") { if (!precisaConta(function () { abrirPlano(id); }, "Crie a sua conta gratuita para escolher um pacote. O pedido e o pagamento são feitos aqui na plataforma.")) return; abrirPlano(id); return; }
+    if (a === "pedver") { var lp = C["ped:meus"], pp = Array.isArray(lp) ? lp.filter(function (x) { return x.id === id; })[0] : null; if (pp) abrir(pagamentoHTML(pp)); return; }
+    if (a === "pedcancel") { if (!confirm("Cancelar este pedido?")) return; acao(function () { return API.cancelarPedido(id); }, "Pedido cancelado", ["ped:"]).catch(function () {}); return; }
+    if (a === "pvalor") { var vv = prompt("Valor do pedido em Kz:", t.dataset.v || ""); if (vv === null) return; vv = parseInt(String(vv).replace(/\D/g, ""), 10); if (isNaN(vv)) { toast("Indique um número", true); return; }
+      acao(function () { return API.adminValorPedido(id, vv); }, "Valor indicado ao cliente", ["admin:ped"]).catch(function () {}); return; }
+    if (a === "pdec") { var sim = t.dataset.v === "1", nota = sim ? "" : prompt("Motivo da recusa (o cliente vê esta nota):", ""); if (!sim && nota === null) return; if (sim && !confirm("Confirmar o pagamento e activar o pacote agora?")) return;
+      acao(function () { return API.adminDecidirPedido(id, sim, nota || ""); }, sim ? "Pacote activado" : "Pedido recusado", ["admin:ped", "ped:"]).catch(function () {}); return; }
     if (a === "dimg") { var nu = prompt("Endereço (https://…) da fotografia oficial do evento. Deixe vazio para tirar.", t.dataset.u || ""); if (nu === null) return; nu = nu.trim();
       if (nu && !/^https:\/\//.test(nu)) { toast("O endereço tem de começar por https://", true); return; }
       acao(function () { return API.imagemDestaque(+id, nu); }, "Fotografia actualizada", ["dest", "admin:dest"]); return; }
@@ -1150,6 +1229,25 @@
     ev.preventDefault(); var fd = new FormData(f), id = f.dataset.id, btn = f.querySelector("[type=submit]");
     function val(n) { return String(fd.get(n) || "").trim(); }
     if (btn) btn.disabled = true;
+    if (k === "plano") {
+      try {
+        var det = { nota: val("nota"), empresa: val("empresa"), alvo: val("alvo"), imagem: val("imagem"), link: val("link") };
+        var pr = await API.pedirPlano(id, val("evento"), val("grupo"), Number(fd.get("qtd")) || 1, det);
+        limpar("ped:"); limpar("admin:ped"); abrir(pagamentoHTML(pr)); toast("Pedido criado: " + pr.referencia);
+      } catch (e2) { toast(e2.message, true); } finally { if (btn) btn.disabled = false; }
+      return;
+    }
+    if (k === "pedpago") {
+      try { await API.marcarPedidoPago(id, val("comp")); limpar("ped:"); limpar("admin:ped"); var l2 = await API.meusPedidos(); C["ped:meus"] = l2; var p2 = l2.filter(function (x) { return x.id === id; })[0]; if (p2) abrir(pagamentoHTML(p2)); toast("Obrigado! Vamos confirmar o pagamento."); }
+      catch (e3) { toast(e3.message, true); } finally { if (btn) btn.disabled = false; }
+      return;
+    }
+    if (k === "planos-precos") {
+      try { var o = {}; ["destaque_dia", "pro_mes", "anuncio_mes", "bilheteira_taxa"].forEach(function (n) { var v = val(n); o[n] = v === "" ? null : Number(v); });
+        await API.guardarPlanos(o); ST.planos = o; toast("Preços guardados"); render(); }
+      catch (e4) { toast(e4.message, true); } finally { if (btn) btn.disabled = false; }
+      return;
+    }
     if (k === "mkq") { if (btn) btn.disabled = false; location.hash = "#/destaques" + qsBuild({ q: val("q"), r: val("r") }); return; }
     try {
       if (k === "registar") {

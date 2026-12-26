@@ -1,0 +1,6 @@
+-- GiLF Eventos — 008/009: pacotes pagos dentro da plataforma (aplicadas como ge_008_pedidos_planos e ge_009_pedidos_grant).
+-- Tabela pedidos (destaque, bilheteira, pro, anuncio), referência de pagamento GEyymm-XXXXX, estados
+-- orcamento → por_pagar → em_verificacao → activo/expirado; rejeitado/cancelado.
+-- RPC: pedir_plano, marcar_pedido_pago, cancelar_pedido, admin_pedidos, admin_valor_pedido, admin_decidir_pedido.
+-- Activação: destaque → eventos.patrocinado/patrocinado_ate; bilheteira → eventos.bilheteira; pro → grupos.pro_ate.
+-- Vista v_anuncios (banners activos). Preços em definicoes.planos: destaque_dia, pro_mes, anuncio_mes, bilheteira_taxa.

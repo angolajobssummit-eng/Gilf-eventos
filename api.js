@@ -37,8 +37,8 @@
   function apiLive() {
     var sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     var me = null;
-    function G(r) { return { id: r.id, nome: r.nome, cidade: r.cidade, pais: r.pais || paisDe(r.cidade), categoria: r.categoria, temas: r.temas || [], descricao: r.descricao, desde: r.desde, estado: r.estado, destaque: r.destaque, criado_por: r.criado_por, nMembros: r.n_membros != null ? r.n_membros : 1 }; }
-    function E(r) { return { id: r.id, grupo: r.grupo_id, titulo: r.titulo, descricao: r.descricao, inicio: r.inicio, fim: r.fim, formato: r.formato, local: r.local, endereco: r.endereco, cidade: r.cidade, preco: r.preco, precoTexto: r.preco_texto, vagas: r.vagas, certificado: r.certificado, oficial: r.oficial, link: r.link, estado: r.estado, nConfirmados: r.n_confirmados || 0, bilhetes: r.bilhetes || [], vendidos: r.vendidos || {}, moeda: r.moeda || "AOA", imagem: r.imagem || "", programa: r.programa || [], patrocinado: !!r.patrocinado }; }
+    function G(r) { return { id: r.id, nome: r.nome, cidade: r.cidade, pais: r.pais || paisDe(r.cidade), categoria: r.categoria, temas: r.temas || [], descricao: r.descricao, desde: r.desde, estado: r.estado, destaque: r.destaque, criado_por: r.criado_por, nMembros: r.n_membros != null ? r.n_membros : 1, pro: !!r.pro }; }
+    function E(r) { return { id: r.id, grupo: r.grupo_id, titulo: r.titulo, descricao: r.descricao, inicio: r.inicio, fim: r.fim, formato: r.formato, local: r.local, endereco: r.endereco, cidade: r.cidade, preco: r.preco, precoTexto: r.preco_texto, vagas: r.vagas, certificado: r.certificado, oficial: r.oficial, link: r.link, estado: r.estado, nConfirmados: r.n_confirmados || 0, bilhetes: r.bilhetes || [], vendidos: r.vendidos || {}, moeda: r.moeda || "AOA", imagem: r.imagem || "", programa: r.programa || [], patrocinado: !!r.patrocinado, bilheteira: !!r.bilheteira }; }
     function eventoRow(o) {
       var r = {}; var map = { titulo: "titulo", descricao: "descricao", inicio: "inicio", fim: "fim", formato: "formato", local: "local", endereco: "endereco", cidade: "cidade", preco: "preco", precoTexto: "preco_texto", vagas: "vagas", certificado: "certificado", oficial: "oficial", link: "link", estado: "estado", grupo: "grupo_id", bilhetes: "bilhetes", moeda: "moeda", imagem: "imagem", patrocinado: "patrocinado" };
       Object.keys(map).forEach(function (k) { if (o[k] !== undefined) r[map[k]] = o[k]; });
@@ -129,6 +129,15 @@
 
       /* Destaques: eventos de terceiros (Angola e o Mundo), com ligação ao site oficial */
       async destaques() { var r = await sb.from("v_destaques").select("*").order("inicio").limit(3000); return ok(r); },
+      async pedirPlano(plano, evento, grupo, qtd, det) { var r = ok(await sb.rpc("pedir_plano", { p_plano: plano, p_evento: evento || null, p_grupo: grupo || null, p_qtd: qtd || 1, p_detalhes: det || {} })); return Array.isArray(r) ? r[0] : r; },
+      async meusPedidos() { if (!me) return []; return ok(await sb.from("pedidos").select("*").eq("perfil_id", me.id).order("criado_em", { ascending: false }).limit(200)); },
+      async marcarPedidoPago(id, comp) { ok(await sb.rpc("marcar_pedido_pago", { p_id: id, p_comprovativo: comp || "" })); },
+      async cancelarPedido(id) { ok(await sb.rpc("cancelar_pedido", { p_id: id })); },
+      async adminPedidos(estado) { return ok(await sb.rpc("admin_pedidos", { p_estado: estado || "" })); },
+      async adminValorPedido(id, v) { ok(await sb.rpc("admin_valor_pedido", { p_id: id, p_valor: v })); },
+      async adminDecidirPedido(id, sim, nota) { ok(await sb.rpc("admin_decidir_pedido", { p_id: id, p_aprovar: sim, p_nota: nota || "" })); },
+      async guardarPlanos(o) { ok(await sb.from("definicoes").upsert({ chave: "planos", valor: o, actualizado_em: new Date().toISOString() })); },
+      async anuncios() { return ok(await sb.from("v_anuncios").select("*").limit(50)); },
       async meusInteresses() { if (!me) return []; return ok(await sb.from("destaque_interesses").select("destaque_id").eq("perfil_id", me.id)).map(function (x) { return x.destaque_id; }); },
       async interesse(id, quer) { return ok(await sb.rpc("destaque_interesse", { p_id: id, p_quer: quer })); },
       async clique(id) { try { await sb.rpc("destaque_clique", { p_id: id }); } catch (e) { /* sem importância */ } },
@@ -391,5 +400,6 @@
   }
 
   window.GE_API = LIVE ? apiLive() : apiDemo();
-  if (!LIVE) ["destaques", "meusInteresses", "adminDestaques"].forEach(function (k) { window.GE_API[k] = window.GE_API[k] || function () { return Promise.resolve([]); }; });
+  if (!LIVE) ["destaques", "meusInteresses", "adminDestaques", "meusPedidos", "adminPedidos", "anuncios"].forEach(function (k) { window.GE_API[k] = window.GE_API[k] || function () { return Promise.resolve([]); }; });
+  if (!LIVE) ["pedirPlano", "marcarPedidoPago", "cancelarPedido", "adminValorPedido", "adminDecidirPedido", "guardarPlanos"].forEach(function (k) { window.GE_API[k] = window.GE_API[k] || function () { return Promise.reject(new Error("Disponível na versão online do GiLF Eventos.")); }; });
 })();
