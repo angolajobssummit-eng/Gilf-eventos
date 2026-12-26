@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
   const id = parseInt((req.query && req.query.id) || "", 10);
   if (!id) return nada(res);
   try {
-    const r = await buscar(URL_DB + "destaques?select=url,imagem&estado=eq.publicado&id=eq." + id, 4000, { headers: { apikey: CHAVE, Authorization: "Bearer " + CHAVE } });
+    const r = await buscar(URL_DB + "v_destaques?select=url,imagem&id=eq." + id, 4000, { headers: { apikey: CHAVE, Authorization: "Bearer " + CHAVE } });
     const d = r.ok ? (await r.json())[0] : null;
     if (!d) return nada(res);
     let img = d.imagem;
