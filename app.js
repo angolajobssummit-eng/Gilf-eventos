@@ -277,17 +277,31 @@
   function dD(s) { return new Date(s + "T00:00:00Z"); }
   function destaquesTodos() { var L = need("dest", API.destaques); return Array.isArray(L) ? L : L; }
   function interesses() { if (!ST.user) return []; var L = need("dest:meus", API.meusInteresses); return Array.isArray(L) ? L : []; }
+  var DMAP = {}, FOTO_CIDADE = { "Luanda": "img/edicoes/luanda.jpg", "Dubai": "img/edicoes/dubai.jpg", "Lisboa": "img/edicoes/lisboa.jpg" };
+  function capaDest(d) {
+    var img = d.imagem || FOTO_CIDADE[d.cidade] || "", k = cores(d.categoria);
+    var data = '<div class="dcard__d" style="--c1:' + k[0] + ";--c2:" + k[1] + '"><b>' + esc(fDd.format(dD(d.inicio))) + "</b><span>" + esc(fDm.format(dD(d.inicio)).replace(".", "")) + "</span></div>";
+    return '<div class="dcard__cov">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(d.titulo) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
+      capa(d.categoria, d.titulo) + data + '<span class="dcard__city">' + esc(d.cidade || "") + "</span></div>";
+  }
   function cardDestaque(d, meus) {
-    var quer = meus.indexOf(d.id) >= 0, k = cores(d.categoria);
-    return '<article class="dcard"><div class="dcard__d" style="--c1:' + k[0] + ";--c2:" + k[1] + '"><b>' + esc(fDd.format(dD(d.inicio))) + "</b><span>" + esc(fDm.format(dD(d.inicio)).replace(".", "")) + "</span></div>" +
+    DMAP[d.id] = d;
+    var quer = meus.indexOf(d.id) >= 0;
+    return '<article class="dcard">' + capaDest(d) +
       '<div class="dcard__b"><div class="dcard__k">' + esc(cat(d.categoria).nome || "Evento") + " · " + esc([d.cidade, d.pais].filter(Boolean).join(", ")) + "</div>" +
       "<h3>" + esc(d.titulo) + "</h3>" +
       '<div class="small">' + esc(cap1(fDl.format(dD(d.inicio)))) + (d.fim && d.fim !== d.inicio ? " a " + esc(fDl.format(dD(d.fim))) : "") + (d.hora ? " · " + esc(d.hora) : "") + (d.local ? " · " + esc(d.local) : "") + "</div>" +
       (d.resumo ? '<p class="dcard__r">' + esc(d.resumo) + "</p>" : "") +
-      '<div class="dcard__a"><a class="btn btn--dark btn--sm" href="' + esc(d.url) + '" target="_blank" rel="noopener nofollow" data-clique="' + d.id + '">Detalhes e inscrição ↗</a>' +
+      '<div class="dcard__a"><button class="btn btn--dark btn--sm" type="button" data-act="dlink" data-id="' + d.id + '">Detalhes e inscrição ↗</button>' +
         '<button class="btn btn--sm ' + (quer ? "btn--ok" : "btn--line") + '" type="button" data-act="interesse" data-id="' + d.id + '" data-q="' + (quer ? 0 : 1) + '">' + (quer ? ic("check") + " Tenho interesse" : ic("star") + " Tenho interesse") + "</button>" +
         (d.n_interesses ? '<span class="small">' + d.n_interesses + (d.n_interesses === 1 ? " interessado" : " interessados") + "</span>" : "") +
       '</div><div class="dcard__f">Fonte: ' + esc(d.fonte || "") + "</div></div></article>";
+  }
+  function abrirLinkDest(d) {
+    abrir('<div style="text-align:center"><div class="dcard__k" style="justify-content:center">' + esc(cat(d.categoria).nome || "Evento") + " · " + esc(d.cidade || "") + '</div><h2 id="mTitle" style="margin:6px 0 8px">' + esc(d.titulo) + "</h2>" +
+      '<p class="small">' + esc(cap1(fDl.format(dD(d.inicio)))) + (d.local ? " · " + esc(d.local) : "") + '</p><p>Guardámos este evento nos seus interesses. A inscrição e os bilhetes são geridos pelo organizador, na página oficial.</p>' +
+      '<a class="btn btn--lg btn--block" href="' + esc(d.url) + '" target="_blank" rel="noopener nofollow" data-clique="' + d.id + '">Abrir página oficial ↗</a>' +
+      '<p class="small" style="margin:12px 0 0">Tem um evento? <a class="linkbtn" href="#/publicar" data-close>Publique-o grátis no GiLF Eventos</a></p></div>');
   }
   function pgDestaques(q) {
     var L = destaquesTodos(), meus = interesses(), reg = q.r || "", f = (q.q || "").toLowerCase(), c = q.cat || "", mes = q.mes || "";
@@ -847,7 +861,7 @@
         (AD === undefined ? carregando() : falhou(AD) || (AD.length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Data</th><th>Evento</th><th>Local</th><th>Origem</th><th>Cliques</th><th></th></tr></thead><tbody>' + AD.map(function (d) {
           return "<tr><td>" + esc(fCurta.format(dD(d.inicio))) + '</td><td><a class="link" href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.titulo) + "</a></td><td>" + esc([d.cidade, d.pais].filter(Boolean).join(", ")) + "</td><td>" + esc(d.origem) + "</td><td>" + d.cliques + "</td><td>" +
             (d.estado !== "publicado" ? '<button class="btn btn--sm" type="button" data-act="dmod" data-id="' + d.id + '" data-e="publicado">Publicar</button> ' : "") +
-            (d.estado !== "oculto" ? '<button class="btn btn--line btn--sm" type="button" data-act="dmod" data-id="' + d.id + '" data-e="oculto">Ocultar</button>' : "") + "</td></tr>";
+            (d.estado !== "oculto" ? '<button class="btn btn--line btn--sm" type="button" data-act="dmod" data-id="' + d.id + '" data-e="oculto">Ocultar</button>' : "") + ' <button class="btn btn--line btn--sm" type="button" data-act="dimg" data-id="' + d.id + '" data-u="' + esc(d.imagem || "") + '">' + (d.imagem ? "Mudar foto" : "Pôr foto") + "</button></td></tr>";
         }).join("") + "</tbody></table></div>" : '<div class="empty">Nada aqui.</div>'));
     } else if (sub === "moderacao") {
       var MM = need("admin:recentes", API.adminRecentes);
@@ -942,7 +956,7 @@
 
   /* ================= modais ================= */
   function abrir(html) { mBody.innerHTML = html; modal.hidden = false; var f = mBody.querySelector("input:not([disabled]),select,button:not([data-close])"); if (f) f.focus(); desenharQRs(mBody); }
-  function fechar() { modal.hidden = true; mBody.innerHTML = ""; }
+  function fechar() { modal.hidden = true; mBody.innerHTML = ""; motivoConta = ""; }
   function camposPerfil(u) {
     u = u || {};
     return '<label>Nome completo<input name="nome" required autocomplete="name" value="' + esc(u.nome || "") + '"></label>' +
@@ -951,8 +965,10 @@
       '<div class="two"><label>Cargo<input name="cargo" value="' + esc(u.cargo || "") + '"></label><label>Organização<input name="organizacao" value="' + esc(u.organizacao || "") + '"></label></div>';
   }
   var depoisConta = null;
-  function abrirConta(modo, depois) {
+  var motivoConta = "";
+  function abrirConta(modo, depois, motivo) {
     if (depois !== undefined) depoisConta = depois;
+    if (motivo !== undefined) motivoConta = motivo || "";
     var cab = function (t, alt) { return '<div style="text-align:center;margin-bottom:14px"><img src="img/gilf-mark.png" alt="" style="width:48px;height:48px;border-radius:10px;margin:0 auto 10px;background:#fff"><h2 id="mTitle" style="margin:0">' + t + '</h2><p class="small" style="margin:4px 0 0">' + alt + "</p></div>"; };
     if (modo === "recuperar") {
       abrir(cab("Recuperar palavra-passe", "Enviamos-lhe um link por email.") + '<form class="form" data-form="recuperar"><label>Email<input name="email" type="email" required autocomplete="email"></label><button class="btn btn--lg btn--block" type="submit">Enviar link</button><p class="small" style="text-align:center;margin:0"><button class="linkbtn" type="button" data-act="entrar">Voltar a entrar</button></p></form>');
@@ -961,7 +977,7 @@
         '<form class="form" data-form="entrar"><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Palavra-passe<input name="pw" type="password" required autocomplete="current-password"></label><button class="btn btn--lg btn--block" type="submit">Entrar</button>' +
         '<p class="small" style="text-align:center;margin:0"><button class="linkbtn" type="button" data-act="recuperar">Esqueci-me da palavra-passe</button></p></form>');
     } else {
-      abrir(cab("Registar no GiLF Eventos", 'Já tem conta? <button class="linkbtn" type="button" data-act="entrar">Entrar</button>') +
+      abrir(cab("Registar no GiLF Eventos", 'Já tem conta? <button class="linkbtn" type="button" data-act="entrar">Entrar</button>') + (motivoConta ? '<div class="motivo">' + esc(motivoConta) + "</div>" : "") +
         '<form class="form" data-form="registar"><label>Nome completo<input name="nome" required autocomplete="name"></label><label>Email<input name="email" type="email" required autocomplete="email"></label>' +
         '<div class="two"><label>WhatsApp<input name="telefone" type="tel" autocomplete="tel" placeholder="+244 9xx xxx xxx"></label><label>Cidade<input name="cidade" list="dl-cidades" value="Luanda"></label></div>' +
         '<label>Palavra-passe<input name="pw" type="password" minlength="6" required autocomplete="new-password"><span class="hint">Mínimo 6 caracteres</span></label>' +
@@ -969,7 +985,7 @@
         '<button class="btn btn--lg btn--block" type="submit">Criar conta</button>' + (API.live ? "" : '<p class="small" style="margin:0;text-align:center">Modo demonstração: a primeira conta criada fica administradora.</p>') + "</form>");
     }
   }
-  function precisaConta(depois) { if (ST.user) return true; abrirConta("registar", depois || null); return false; }
+  function precisaConta(depois, motivo) { if (ST.user) return true; abrirConta("registar", depois || null, motivo || ""); return false; }
 
   function abrirParticipar(e, pre) {
     var g = grupo(e.grupo) || {}, full = cheio(e), B = bilAtivos(e), prim = -1, NORM = {};
@@ -1038,8 +1054,14 @@
     if (t.dataset.scroll) { ev.preventDefault(); var sc = document.getElementById(t.dataset.scroll); if (sc) sc.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     var a = t.dataset.act, id = t.dataset.id;
     if (a === "sugerir") { if (!precisaConta(abrirSugerir)) return; return abrirSugerir(); }
-    if (a === "interesse") { var di = +id, qq = t.dataset.q === "1"; if (!precisaConta(function () { acao(function () { return API.interesse(di, true); }, "Guardado nos seus interesses", ["dest", "dest:meus"]); })) return;
+    if (a === "dlink") { var dd = DMAP[+id]; if (!dd) return;
+      if (!precisaConta(function () { API.interesse(dd.id, true).catch(function () {}); abrirLinkDest(dd); }, "Crie a sua conta gratuita para ver os detalhes e a inscrição deste evento. Avisamos quando a data se aproximar.")) return;
+      API.clique(dd.id); API.interesse(dd.id, true).catch(function () {}); window.open(dd.url, "_blank", "noopener"); return; }
+    if (a === "interesse") { var di = +id, qq = t.dataset.q === "1"; if (!precisaConta(function () { acao(function () { return API.interesse(di, true); }, "Guardado nos seus interesses", ["dest", "dest:meus"]); }, "Crie a sua conta gratuita para guardar este evento nos seus interesses e receber os lembretes.")) return;
       acao(function () { return API.interesse(di, qq); }, qq ? "Guardado nos seus interesses" : "Removido dos interesses", ["dest", "dest:meus"]); return; }
+    if (a === "dimg") { var nu = prompt("Endereço (https://…) da fotografia oficial do evento. Deixe vazio para tirar.", t.dataset.u || ""); if (nu === null) return; nu = nu.trim();
+      if (nu && !/^https:\/\//.test(nu)) { toast("O endereço tem de começar por https://", true); return; }
+      acao(function () { return API.imagemDestaque(+id, nu); }, "Fotografia actualizada", ["dest", "admin:dest"]); return; }
     if (a === "dmod") { acao(function () { return API.moderarDestaque(+id, t.dataset.e); }, "Actualizado", ["dest", "admin:dest"]); return; }
     if (a === "tier-tab") { document.querySelectorAll("[data-act=tier-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b === t)); }); document.querySelectorAll("[data-tiers]").forEach(function (x) { x.hidden = x.getAttribute("data-tiers") !== id; }); return; }
     if (t.tagName === "A") ev.preventDefault();

@@ -134,6 +134,7 @@
       async sugerirDestaque(o) { return ok(await sb.rpc("sugerir_destaque", { p_titulo: o.titulo, p_inicio: o.inicio, p_cidade: o.cidade, p_pais: o.pais, p_url: o.url, p_local: o.local || "", p_categoria: o.categoria || "", p_resumo: o.resumo || "" })); },
       async adminDestaques(estado) { return ok(await sb.from("destaques").select("*").eq("estado", estado).order("inicio").limit(500)); },
       async moderarDestaque(id, estado) { ok(await sb.from("destaques").update({ estado: estado }).eq("id", id)); },
+      async imagemDestaque(id, url) { ok(await sb.from("destaques").update({ imagem: url || null }).eq("id", id)); },
       async adminResumo() { return ok(await sb.rpc("admin_resumo")); },
       async adminGrupos() {
         var r = await Promise.all([sb.from("grupos").select("*").order("criado_em", { ascending: false }), sb.from("v_grupos").select("id,n_membros")]);

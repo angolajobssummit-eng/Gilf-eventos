@@ -612,3 +612,17 @@ body.busy .btn { pointer-events: none; opacity: .7; }
   .ed__ev { grid-template-columns: 50px 1fr; } .ed__ev .desde { grid-column: 2; text-align: left; flex-direction: row; gap: 8px; align-items: baseline; }
 }
 .desde b, .desde s { white-space: nowrap; }
+
+/* Destaques: cartões com capa */
+.dcard { grid-template-columns: 1fr; gap: 0; padding: 0; overflow: hidden; }
+.dcard__cov { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #1b150e; }
+.dcard__cov > .cover { position: absolute; inset: 0; }
+.dcard__cov > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; transition: transform .5s; }
+.dcard:hover .dcard__cov > img { transform: scale(1.04); }
+.dcard__cov::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.65)); }
+.dcard__cov .dcard__d { position: absolute; left: 14px; top: 14px; z-index: 3; width: 62px; padding: 8px 4px; box-shadow: 0 10px 24px -10px rgba(0,0,0,.6); }
+.dcard__cov .dcard__d b { font-size: 1.6rem; }
+.dcard__city { position: absolute; left: 16px; bottom: 12px; z-index: 3; color: #fff; font: 700 1.25rem var(--serif); text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+.dcard__b { padding: 16px 18px 18px; }
+.motivo { background: #fbf3df; color: #5c4210; border: 1px solid #ecd9a8; border-radius: 12px; padding: 10px 14px; font-size: .9rem; margin: 0 0 14px; text-align: center; }
+@media (min-width: 1000px) { .dlist { grid-template-columns: repeat(3, 1fr); } }

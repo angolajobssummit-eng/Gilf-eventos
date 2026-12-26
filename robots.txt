@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /schema.sql
+Sitemap: https://gilf-evento.com/sitemap.xml
