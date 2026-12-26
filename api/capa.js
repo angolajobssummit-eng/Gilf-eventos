@@ -16,7 +16,7 @@ function meta(html, base) {
   for (const p of pads) { const m = html.match(p); if (m) { try { return new URL(m[1].replace(/&amp;/g, "&").trim(), base).href; } catch (e) {} } }
   return null;
 }
-function nada(res) { res.setHeader("Cache-Control", "public, s-maxage=86400"); res.status(404).send(""); }
+function nada(res) { res.setHeader("Cache-Control", "public, s-maxage=21600"); res.status(404).send(""); }
 module.exports = async (req, res) => {
   const id = parseInt((req.query && req.query.id) || "", 10);
   if (!id) return nada(res);

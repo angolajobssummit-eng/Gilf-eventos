@@ -280,7 +280,7 @@
   function interesses() { if (!ST.user) return []; var L = need("dest:meus", API.meusInteresses); return Array.isArray(L) ? L : []; }
   var DMAP = {};
   function capaDest(d) {
-    var img = d.imagem || "/api/capa?id=" + d.id, k = cores(d.categoria);
+    var img = d.imagem || "/api/capa?v=3&id=" + d.id, k = cores(d.categoria);
     var data = '<div class="dcard__d" style="--c1:' + k[0] + ";--c2:" + k[1] + '"><b>' + esc(fDd.format(dD(d.inicio))) + "</b><span>" + esc(fDm.format(dD(d.inicio)).replace(".", "")) + "</span></div>";
     return '<div class="dcard__cov">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(d.titulo) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
       capa(d.categoria, d.titulo) + data + '<span class="dcard__city">' + esc(d.cidade || "") + "</span></div>";
@@ -384,7 +384,7 @@
     var aprovados = ST.grupos.filter(function (g) { return g.estado === "aprovado"; });
     var nCid = {}, nPais = {}; L.forEach(function (d) { nCid[d.cidade] = 1; nPais[d.pais] = 1; }); ev.forEach(function (e) { if (e.cidade) nCid[e.cidade] = 1; });
     var total = L.length + ev.length;
-    var fotos = L.filter(function (d) { return d.imagem; }).concat(L.filter(function (d) { return !d.imagem; })).slice(0, 14).map(function (d) { return d.imagem || "/api/capa?id=" + d.id; });
+    var fotos = L.filter(function (d) { return d.imagem; }).concat(L.filter(function (d) { return !d.imagem; })).slice(0, 14).map(function (d) { return d.imagem || "/api/capa?v=3&id=" + d.id; });
     fotos = ["img/edicoes/luanda.jpg"].concat(fotos.slice(0, 6), ["img/edicoes/dubai.jpg"], fotos.slice(6), ["img/edicoes/lisboa.jpg"]).slice(0, 16);
     var chips = [["#/destaques?r=angola", "Angola"], ["#/destaques?q=Luanda", "Luanda"], ["#/destaques?r=mundo", "Mundo"], ["#/procurar?dia=fim-de-semana", "Este fim-de-semana"], ["#/procurar?formato=online", "Online"]]
       .concat(D.categorias.slice(0, 6).map(function (c) { return ["#/destaques?cat=" + c.id, c.nome]; }));
