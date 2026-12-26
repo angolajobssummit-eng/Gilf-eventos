@@ -45,7 +45,7 @@
       ["inicio", "fim"].forEach(function (k) { if (r[k]) r[k] = new Date(r[k]).toISOString(); });
       return r;
     }
-    function grupoRow(o) { var r = {}; ["nome", "cidade", "pais", "categoria", "temas", "descricao", "estado", "destaque"].forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
+    function grupoRow(o) { var r = {}; ["nome", "cidade", "pais", "categoria", "temas", "descricao", "estado", "destaque", "pagamento"].forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
     async function inserir(tabela, row) {
       for (var t = 0; t < 3; t++) {
         var r = await sb.from(tabela).insert(row);
@@ -129,6 +129,11 @@
 
       /* Destaques: eventos de terceiros (Angola e o Mundo), com ligação ao site oficial */
       async destaques() { var r = await sb.from("v_destaques").select("*").order("inicio").limit(3000); return ok(r); },
+      async pagamentoEvento(eid) { var r = ok(await sb.rpc("pagamento_evento", { p_evento: eid })); return r || {}; },
+      async pagamentoGrupo(gid) { var r = await sb.from("grupos").select("pagamento").eq("id", gid).maybeSingle(); return (r.data && r.data.pagamento) || {}; },
+      async marcarBilhetePago(eid, nota) { ok(await sb.rpc("marcar_bilhete_pago", { p_evento: eid, p_nota: nota })); },
+      async bilheteiraResumo(eid) { return ok(await sb.rpc("bilheteira_resumo", { p_evento: eid || null })); },
+      async adminLiquidar(eid, nota) { ok(await sb.rpc("admin_liquidar", { p_evento: eid, p_nota: nota || "" })); },
       async pedirPlano(plano, evento, grupo, qtd, det) { var r = ok(await sb.rpc("pedir_plano", { p_plano: plano, p_evento: evento || null, p_grupo: grupo || null, p_qtd: qtd || 1, p_detalhes: det || {} })); return Array.isArray(r) ? r[0] : r; },
       async meusPedidos() { if (!me) return []; return ok(await sb.from("pedidos").select("*").eq("perfil_id", me.id).order("criado_em", { ascending: false }).limit(200)); },
       async marcarPedidoPago(id, comp) { ok(await sb.rpc("marcar_pedido_pago", { p_id: id, p_comprovativo: comp || "" })); },
@@ -400,6 +405,6 @@
   }
 
   window.GE_API = LIVE ? apiLive() : apiDemo();
-  if (!LIVE) ["destaques", "meusInteresses", "adminDestaques", "meusPedidos", "adminPedidos", "anuncios"].forEach(function (k) { window.GE_API[k] = window.GE_API[k] || function () { return Promise.resolve([]); }; });
-  if (!LIVE) ["pedirPlano", "marcarPedidoPago", "cancelarPedido", "adminValorPedido", "adminDecidirPedido", "guardarPlanos"].forEach(function (k) { window.GE_API[k] = window.GE_API[k] || function () { return Promise.reject(new Error("Disponível na versão online do GiLF Eventos.")); }; });
+  if (!LIVE) ["destaques", "meusInteresses", "adminDestaques", "meusPedidos", "adminPedidos", "anuncios", "bilheteiraResumo"].forEach(function (k) { window.GE_API[k] = window.GE_API[k] || function () { return Promise.resolve([]); }; });
+  if (!LIVE) ["pagamentoEvento", "pagamentoGrupo", "marcarBilhetePago", "adminLiquidar", "pedirPlano", "marcarPedidoPago", "cancelarPedido", "adminValorPedido", "adminDecidirPedido", "guardarPlanos"].forEach(function (k) { window.GE_API[k] = window.GE_API[k] || function () { return Promise.reject(new Error("Disponível na versão online do GiLF Eventos.")); }; });
 })();

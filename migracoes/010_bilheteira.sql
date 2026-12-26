@@ -1,0 +1,6 @@
+-- GiLF Eventos — 010/011 (aplicadas como ge_010_bilheteira e ge_011_bilhete_comprovativo).
+-- Segurança: só admins alteram eventos.patrocinado/patrocinado_ate/bilheteira/bilheteira_taxa e grupos.pro_ate.
+-- grupos.pagamento: dados bancários do organizador. pagamento_evento(): Luadeira (Bilheteira/oficial) ou organizador.
+-- confirmar_pagamento: em eventos com Bilheteira só a equipa GiLF confirma.
+-- liquidacoes + bilheteira_resumo() + admin_liquidar(): vendas, taxa GiLF e transferências ao organizador.
+-- inscricoes.comprovativo + marcar_bilhete_pago(): o comprador indica o n.º da operação.

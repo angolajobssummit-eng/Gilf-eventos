@@ -715,3 +715,4 @@ body.busy .btn { pointer-events: none; opacity: .7; }
 .adv { margin: 0 0 22px; border-radius: 16px; overflow: hidden; position: relative; background: #111; }
 .adv img { display: block; width: 100%; max-height: 220px; object-fit: cover; }
 .adv span { position: absolute; right: 10px; top: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: .7rem; padding: 3px 8px; border-radius: 99px; }
+fieldset.box legend { padding: 0 6px; }

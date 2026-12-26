@@ -32,7 +32,10 @@
     return out;
   }
   function ebFim(e) { var a = bilAtivos(e).filter(function (t) { return t.ate; }).map(function (t) { return t.ate; }).sort(); return a[0] || null; }
-  function pagTxt(e) { var P = ST.pagamento || {}, loc = (e.moeda || "AOA") === "AOA"; return loc ? (P.mcx ? "Multicaixa Express ou transferência bancária" : "Transferência bancária para o IBAN da Luadeira Digital Angola") : "Transferência bancária internacional, no valor em " + ({ EUR: "euros", AED: "dirhams", USD: "dólares" }[e.moeda] || e.moeda) + " (o código SWIFT é enviado por WhatsApp)"; }
+  function viaGilf(e) { return !!(e && (e.bilheteira || e.oficial)); }
+  function pagTxt(e) { var P = ST.pagamento || {}, loc = (e.moeda || "AOA") === "AOA";
+    if (!viaGilf(e)) return "Pagamento directo à organização do evento, por transferência ou Multicaixa Express (os dados aparecem depois de reservar)";
+    return (loc ? (P.mcx ? "Multicaixa Express ou transferência bancária para a Luadeira Digital Angola" : "Transferência bancária para o IBAN da Luadeira Digital Angola") : "Transferência bancária internacional para a Luadeira Digital Angola, no valor em " + ({ EUR: "euros", AED: "dirhams", USD: "dólares" }[e.moeda] || e.moeda)) + (e.bilheteira ? " (Bilheteira GiLF)" : ""); }
   function wa(msg, num) { return "https://wa.me/" + (num ? String(num).replace(/\D/g, "") : D.org.whatsapp) + "?text=" + encodeURIComponent(msg); }
   function toast(t, mau) { var el = document.createElement("div"); el.className = "toast" + (mau ? " toast--mau" : ""); el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(function () { el.remove(); }, mau ? 4200 : 2400); }
   function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -626,13 +629,13 @@
       '<section class="ebody"><div class="wrap ebody__in"><div>' +
         (lux ? "" : '<div class="ratio" style="border-radius:16px;margin-bottom:22px">' + capa(catEvento(e), e.id, e.oficial, e.imagem, e.imagem ? e.cidade : '') + "</div>") +
         (e.oficial && irmaos(e).length ? '<div class="sib">' + irmaos(e).map(function (x) { return '<a class="sib__a" href="#/evento/' + x.id + '"><span class="sib__k">No mesmo dia · ' + esc(horasLocal(x)) + "</span><b>" + esc(x.titulo) + '</b><span class="small">' + esc(precoTxt(x)) + " · ver bilhetes e programa ›</span></a>"; }).join("") + "</div>" : "") +
-        (temPac ? '<div id="bilhetes" class="evtiers"><h2>Bilhetes e pacotes</h2>' + tiersHTML(e) + (ePago(e) ? '<p class="small" style="margin:12px 0 26px">Pagamento: ' + esc(pagTxt(e)) + ". O bilhete com código QR fica válido depois de a organização confirmar o pagamento.</p>" : "") + "</div>" : "") +
+        (temPac ? '<div id="bilhetes" class="evtiers"><h2>Bilhetes e pacotes</h2>' + tiersHTML(e) + (ePago(e) ? '<p class="small" style="margin:12px 0 26px">Pagamento: ' + esc(pagTxt(e)) + ". O bilhete com código QR fica válido depois de o pagamento ser confirmado.</p>" : "") + "</div>" : "") +
         programaHTML(e) +
         '<h2>Detalhes</h2><div class="desc">' + esc(e.descricao) + "</div>" +
         (e.link ? '<p style="margin-top:12px"><a class="link" href="' + esc(e.link) + '" target="_blank" rel="noopener">Mais informação ›</a></p>' : "") +
         '<div class="row" style="margin:16px 0 28px">' + (e.certificado ? '<span class="badge badge--line">' + ic("award") + " Com certificado</span>" : "") + '<span class="badge badge--line">' + esc(cat(catEvento(e)).nome) + "</span>" + (e.formato === "online" ? '<span class="badge badge--teal">Online</span>' : "") + "</div>" +
         ((e.bilhetes || []).length && !temPac ? '<h2>Bilhetes</h2><div class="box bils" style="margin-bottom:28px">' + bilAtivos(e).map(function (t) { var rest = restante(e, t); return '<div class="bil"><div><b>' + esc(t.nome) + "</b>" + (t.descricao ? '<div class="small">' + esc(t.descricao) + "</div>" : "") + '</div><div class="bil__p"><b>' + esc(precoBil(t, e)) + "</b>" + (rest != null ? '<div class="small">' + (rest ? rest + " restantes" : "Esgotado") + "</div>" : "") + "</div></div>"; }).join("") +
-          (ePago(e) ? '<p class="small" style="margin:12px 0 0">Pagamento: ' + esc(pagTxt(e)) + '. O bilhete com código QR fica válido depois de a organização confirmar o pagamento.</p>' : "") + "</div>" : "") +
+          (ePago(e) ? '<p class="small" style="margin:12px 0 0">Pagamento: ' + esc(pagTxt(e)) + '. O bilhete com código QR fica válido depois de o pagamento ser confirmado.</p>' : "") + "</div>" : "") +
         '<div class="box" style="margin-bottom:28px"><h3 style="display:flex;gap:8px;align-items:center">' + ic("users") + ' Reuniões B2B</h3><p class="small" style="margin:0">Ao confirmar, indique o que procura. Antes do evento, a organização sugere-lhe pessoas com quem reunir.</p></div>' +
         '<div class="sec__head"><h2>Participantes (' + e.nConfirmados + ")</h2></div>" +
         (ps === undefined ? carregando() : falhou(ps) || (listaP.length ? '<div class="people" style="margin-bottom:28px">' + listaP.slice(0, 12).map(function (p) { var eu = ST.user && p.id === ST.user.id; var org = orgs.some(function (o) { return o.id === p.id; }); return '<div class="person">' + av(p.nome, "av--l") + "<b>" + esc(p.nome) + "</b>" + (eu ? '<span class="role">Você</span>' : org ? '<span class="role">Organizador</span>' : '<span class="small">' + esc(p.cargo || "Membro") + "</span>") + "</div>"; }).join("") + "</div>" + (e.nConfirmados > 12 ? '<p class="small">E mais ' + (e.nConfirmados - 12) + " pessoas.</p>" : "") : '<div class="empty" style="margin-bottom:28px">Seja o primeiro a confirmar.</div>')) +
@@ -736,6 +739,9 @@
     }); });
   }
 
+  function camposPagOrg(P) { P = P || {};
+    return '<label>Titular da conta<input name="p_titular" maxlength="120" value="' + esc(P.titular || "") + '"></label><div class="two"><label>Banco<input name="p_banco" maxlength="80" value="' + esc(P.banco || "") + '"></label><label>IBAN<input name="p_iban" maxlength="40" value="' + esc(P.iban || "") + '" placeholder="AO06 ..."></label></div>' +
+      '<label>Número Multicaixa Express<input name="p_mcx" maxlength="20" value="' + esc(P.mcx || "") + '" placeholder="9xx xxx xxx"></label><label>Instruções (opcional)<textarea name="p_instrucoes" maxlength="400">' + esc(P.instrucoes || "") + "</textarea></label>"; }
   function pgEditarGrupo(id) {
     var g = grupo(id); if (!g) return pgNada();
     if (!souOrg(id)) return semPermissao();
@@ -743,9 +749,11 @@
       '<label>Nome<input name="nome" required maxlength="70" value="' + esc(g.nome) + '"></label>' +
       '<div class="two"><label>Cidade<input name="cidade" required list="dl-cidades" value="' + esc(g.cidade) + '"></label><label>Categoria principal<select name="categoria">' + D.categorias.map(function (c) { return '<option value="' + c.id + '"' + (g.categoria === c.id ? " selected" : "") + ">" + esc(c.nome) + "</option>"; }).join("") + "</select></label></div>" +
       '<label>Descrição<textarea name="descricao" required minlength="50" maxlength="2000">' + esc(g.descricao) + "</textarea></label>" +
+      '<fieldset class="box" style="margin:6px 0"><legend><b>Dados para receber os pagamentos dos bilhetes</b></legend><p class="small" style="margin-top:0">Aparecem a quem reserva um bilhete pago nos seus eventos. Com a Bilheteira GiLF activa, os compradores pagam à Luadeira e nós transferimos-lhe o valor depois do evento, para esta conta.</p><div id="pgOrg"><div class="loading"><span></span>A carregar…</div></div></fieldset>' +
       (isAdmin() ? '<div class="two"><label>Estado<select name="estado">' + [["aprovado", "Aprovado"], ["pendente", "Em análise"], ["rejeitado", "Rejeitado"]].map(function (o) { return '<option value="' + o[0] + '"' + (g.estado === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></label><label class="check" style="align-self:end"><input type="checkbox" name="destaque"' + (g.destaque ? " checked" : "") + "> Grupo em destaque na página inicial</label></div>" : "") +
       '<div class="btns"><button class="btn btn--lg" type="submit">Guardar</button><a class="btn btn--line btn--lg" href="#/grupo/' + g.id + '">Cancelar</a>' + (isAdmin() ? '<button class="btn btn--line btn--lg danger" type="button" data-act="apagar-grupo" data-id="' + g.id + '">' + ic("trash") + " Apagar grupo</button>" : "") + "</div></form>" +
       (isAdmin() ? '<div class="box" style="margin-top:26px"><h3>Organizadores</h3><p class="small">Indique o email de uma conta existente para a tornar organizadora deste grupo.</p><form class="cform" data-form="organizador" data-id="' + g.id + '"><input name="email" type="email" required placeholder="email@exemplo.com" aria-label="Email"><button class="btn btn--sm" type="submit">Tornar organizador</button></form></div>' : "") + "</div>";
+    var po = document.getElementById("pgOrg"); if (po) (API.pagamentoGrupo ? API.pagamentoGrupo(id) : Promise.resolve({})).catch(function () { return {}; }).then(function (P) { var el = document.getElementById("pgOrg"); if (el) el.innerHTML = camposPagOrg(P); });
   }
 
   /* ----- criar / editar evento ----- */
@@ -807,6 +815,7 @@
     main.innerHTML = '<div class="wrap" style="padding:26px 0 50px"><div class="small"><a class="link" href="#/evento/' + e.id + '">' + esc(e.titulo) + "</a> · " + esc(quando(e.inicio, tzDe(e))) + "</div><h1>Inscrições e check-in</h1>" +
       '<div class="stats"><div class="stat"><b>' + conf.length + "</b><span>confirmados de " + e.vagas + '</span></div><div class="stat"><b>' + pres.length + '</b><span>presentes</span></div><div class="stat"><b>' + esp.length + '</b><span>em lista de espera</span></div><div class="stat"><b>' + Math.max(0, e.vagas - conf.length) + "</b><span>lugares livres</span></div>" +
         (ePago(e) ? '<div class="stat stat--ok"><b>' + esc(kz(soma(pagos), e.moeda)) + "</b><span>recebido · " + pagos.length + ' bilhetes pagos</span></div><div class="stat stat--gold"><b>' + esc(kz(soma(porPagar), e.moeda)) + "</b><span>por receber · " + porPagar.length + " reservas</span></div>" : "") + "</div>" +
+      (e.bilheteira ? blocoBilheteira(e) : "") +
       '<div class="box checkin"><h2 style="font-size:1.15rem">Check-in à entrada</h2><form class="cform" data-form="checkin" data-id="' + e.id + '"><input name="codigo" required placeholder="Código do bilhete (ex.: GE-AB12CD)" aria-label="Código do bilhete" autocomplete="off" style="text-transform:uppercase"><button class="btn" type="submit">' + ic("check") + ' Registar</button><button class="btn btn--line" type="button" data-act="camera" data-id="' + e.id + '">' + ic("qr") + " Ler QR</button></form>" +
         '<div id="camBox"' + (camAberta ? "" : " hidden") + '><video id="cam" playsinline muted></video><button class="btn btn--line btn--sm" type="button" data-act="parar-camera">Parar câmara</button></div><div id="ciMsg" aria-live="polite"></div></div>' +
       '<div class="sec__head" style="margin-top:26px"><h2>Lista (' + L.length + ')</h2><div class="btns"><input class="search-in" id="gF" type="search" placeholder="Procurar nome, telefone, código" value="' + esc(q.f || "") + '" aria-label="Procurar">' +
@@ -818,12 +827,21 @@
     var gf = document.getElementById("gF"); if (gf) gf.addEventListener("input", function () { q.f = gf.value; history.replaceState(null, "", "#/gerir/" + eid + qsBuild(copia(q))); pgGerir(eid, q); var n = document.getElementById("gF"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
     main.querySelectorAll("[data-pres]").forEach(function (c) { c.addEventListener("change", function () { acao(function () { return API.marcarPresenca(c.dataset.pres, c.checked); }, c.checked ? "Presença registada" : "Presença removida", ["insc:" + eid]).catch(function () {}); }); });
   }
+  function blocoBilheteira(e) {
+    var B = need("bil:" + e.id, function () { return API.bilheteiraResumo(e.id); }), b = Array.isArray(B) ? B[0] : null;
+    return '<div class="box" style="margin:18px 0"><h2 style="font-size:1.15rem;margin-top:0">' + ic("check") + " Bilheteira GiLF</h2>" + (B === undefined ? carregando() : falhou(B) || (b ?
+      '<div class="stats"><div class="stat"><b>' + b.bilhetes + '</b><span>bilhetes pagos</span></div><div class="stat"><b>' + esc(kz(b.bruto, e.moeda)) + '</b><span>vendas</span></div><div class="stat"><b>' + esc(String(b.taxa).replace(".", ",")) + "% · " + esc(kz(b.comissao, e.moeda)) + '</b><span>taxa GiLF</span></div><div class="stat stat--ok"><b>' + esc(kz(b.liquido, e.moeda)) + '</b><span>para si</span></div><div class="stat"><b>' + esc(kz(b.liquidado, e.moeda)) + '</b><span>já transferido</span></div><div class="stat stat--gold"><b>' + esc(kz(b.por_liquidar, e.moeda)) + "</b><span>por transferir</span></div></div>" +
+      '<p class="small">Os pagamentos são recebidos pela Luadeira Digital Angola e confirmados pela equipa GiLF. O valor é transferido para a conta indicada na sua página de organizador' + (b.iban_org ? " (IBAN " + esc(b.iban_org) + ")" : ' — <a class="link" href="#/grupo/' + e.grupo + '/editar">indique o seu IBAN</a>') + ".</p>"
+      : '<div class="empty">Sem dados.</div>')) + "</div>";
+  }
   function celulaPagamento(i, e) {
+    var comp = i.comprovativo ? '<div class="small" title="Indicado pelo comprador">Operação: ' + esc(i.comprovativo) + "</div>" : "";
     if (i.pagamento === "gratis") return '<span class="small">Gratuito</span>';
+    if (e.bilheteira && !isAdmin()) return (i.pagamento === "pago" ? '<span class="badge badge--ok">' + ic("check") + " Pago</span>" : '<span class="badge badge--gold">Por pagar</span>') + comp + '<div class="small">Confirmado pela Bilheteira GiLF</div>';
     if (i.pagamento === "pago") return '<span class="badge badge--ok">' + ic("check") + ' Pago</span><div class="small">' + esc((i.metodo || "") + (i.pago_em ? " · " + fCurta.format(dt(i.pago_em)) : "")) + '</div><button class="linkbtn small" type="button" data-act="anular-pag" data-id="' + esc(i.id) + '" data-ev="' + e.id + '">Anular</button>';
     if (i.estado !== "confirmado") return '<span class="small">Paga quando tiver lugar</span>';
     return '<span class="badge badge--gold">Por pagar</span>' + (i.expira_em ? '<div class="small">até ' + esc(fCurta.format(dt(i.expira_em)) + " " + fHora.format(dt(i.expira_em))) + "</div>" : "") +
-      '<button class="btn btn--sm" type="button" data-act="conf-pag" data-id="' + esc(i.id) + '" data-ev="' + e.id + '" data-valor="' + (i.valor || "") + '" data-nome="' + esc(i.nome) + '">Confirmar pagamento</button>';
+      comp + '<button class="btn btn--sm" type="button" data-act="conf-pag" data-id="' + esc(i.id) + '" data-ev="' + e.id + '" data-valor="' + (i.valor || "") + '" data-nome="' + esc(i.nome) + '">Confirmar pagamento</button>';
   }
   async function fazerCheckIn(eid, cod) {
     var html;
@@ -950,6 +968,10 @@
       corpo = '<div class="box" style="margin-bottom:22px"><h2 style="margin-top:0">Preços dos pacotes</h2><p class="small">Com o preço preenchido, o cliente vê o valor e paga logo. Vazio = a equipa indica o valor em cada pedido.</p>' +
         '<form class="form" data-form="planos-precos"><div class="two"><label>Destaque (Kz por dia)<input name="destaque_dia" type="number" min="0" step="100" value="' + fv("destaque_dia") + '"></label><label>Organizador Pro (Kz por mês)<input name="pro_mes" type="number" min="0" step="100" value="' + fv("pro_mes") + '"></label></div>' +
         '<div class="two"><label>Anúncio (Kz por mês)<input name="anuncio_mes" type="number" min="0" step="100" value="' + fv("anuncio_mes") + '"></label><label>Bilheteira GiLF (% por bilhete)<input name="bilheteira_taxa" type="number" min="0" max="50" step="0.5" value="' + fv("bilheteira_taxa") + '"></label></div><div><button class="btn" type="submit">Guardar preços</button></div></form></div>' +
+        (function () { var BL = need("admin:bil", function () { return API.bilheteiraResumo(null); });
+          return '<div class="box" style="margin-bottom:22px"><h2 style="margin-top:0">Bilheteira GiLF: vendas e transferências</h2>' + (BL === undefined ? carregando() : falhou(BL) || (BL.length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Evento</th><th>Vendas</th><th>Taxa GiLF</th><th>Para o organizador</th><th>Por transferir</th><th></th></tr></thead><tbody>' +
+            BL.map(function (b) { return '<tr><td><a class="link" href="#/gerir/' + esc(b.evento_id) + '">' + esc(b.titulo) + '</a><div class="small">' + esc(b.grupo || "") + (b.iban_org ? " · IBAN " + esc(b.iban_org) + (b.titular_org ? " (" + esc(b.titular_org) + ")" : "") : " · sem IBAN") + "</div></td><td>" + esc(kz(b.bruto)) + '<div class="small">' + b.bilhetes + " bilhetes</div></td><td>" + esc(String(b.taxa).replace(".", ",")) + "% · " + esc(kz(b.comissao)) + "</td><td>" + esc(kz(b.liquido)) + '<div class="small">transferido ' + esc(kz(b.liquidado)) + "</div></td><td><b>" + esc(kz(b.por_liquidar)) + "</b></td><td>" + (b.por_liquidar > 0 ? '<button class="btn btn--sm" type="button" data-act="liquidar" data-id="' + esc(b.evento_id) + '" data-v="' + b.por_liquidar + '">Registar transferência</button>' : "") + "</td></tr>"; }).join("") + "</tbody></table></div>"
+            : '<div class="empty">Nenhum evento com Bilheteira GiLF activa.</div>')) + "</div>"; })() +
         '<div class="filters"><select id="apE" aria-label="Estado"><option value="">Todos os pedidos</option>' + Object.keys(EST_PED).map(function (k) { return '<option value="' + k + '"' + (pe === k ? " selected" : "") + ">" + esc(EST_PED[k][0]) + "</option>"; }).join("") + "</select></div>" +
         (AP === undefined ? carregando() : falhou(AP) || (AP.length ? '<div class="tablewrap"><table class="tbl"><thead><tr><th>Pedido</th><th>Cliente</th><th>Valor</th><th>Pagamento</th><th>Estado</th><th></th></tr></thead><tbody>' + AP.map(function (p) { var est = EST_PED[p.estado] || [p.estado, ""], d = p.detalhes || {};
           return "<tr><td><b>" + esc(NOME_PLANO[p.plano]) + "</b> · " + esc(p.plano === "destaque" ? p.qtd + " dias" : p.plano === "bilheteira" ? "" : p.qtd + " mês(es)") + '<div class="small">' + esc(p.evento || p.grupo || d.empresa || "") + (d.alvo ? " · " + esc(d.alvo) : "") + "</div>" + (d.imagem ? '<div class="small"><a class="link" href="' + esc(d.imagem) + '" target="_blank" rel="noopener">Ver banner</a></div>' : "") + (d.nota ? '<div class="small">«' + esc(d.nota) + "»</div>" : "") + '<div class="small">Ref. ' + esc(p.referencia) + " · " + esc(fCurta.format(new Date(p.criado_em))) + "</div></td>" +
@@ -1113,19 +1135,25 @@
       '<button class="btn btn--lg btn--block" type="submit">' + (full ? "Entrar na lista de espera" : ePago(e) ? "Reservar bilhete" : "Confirmar") + "</button></form>");
   }
   function instrucoesPagamento(e, r, nova) {
-    var P = ST.pagamento || {}, valor = r.valor > 0 ? kz(r.valor, e.moeda) : "A indicar pela organização";
-    var msg = "Comprovativo de pagamento — GiLF Eventos\n\nEvento: " + e.titulo + "\nBilhete: " + (r.tipo || "Geral") + "\nValor: " + valor + "\nCódigo da reserva: " + r.codigo + "\nNome: " + (ST.user ? ST.user.nome : "") + "\n\n(anexe aqui o comprovativo)";
-    var temDados = P.mcx || P.iban;
+    abrir('<div class="loading"><span></span>A preparar os dados de pagamento…</div>');
+    var base = viaGilf(e) ? (ST.pagamento || {}) : {};
+    (API.pagamentoEvento ? API.pagamentoEvento(e.id) : Promise.resolve(base)).catch(function () { return base; }).then(function (P) { P = P || {}; desenharPagamento(e, r, nova, P); });
+  }
+  function desenharPagamento(e, r, nova, P) {
+    var valor = r.valor > 0 ? kz(r.valor, e.moeda) : "A indicar pela organização", temDados = P.mcx || P.iban, gilf = P.quem === "gilf" || viaGilf(e);
+    var quem = gilf ? (P.titular || "Luadeira Digital Angola") : (P.titular || P.organizador || "a organização");
     abrir('<div class="okmark okmark--gold">' + ic("ticket") + '</div><h2 id="mTitle">' + (nova ? "Reserva feita: falta pagar" : "Pagar bilhete") + "</h2>" +
       '<div class="paybox"><div><span>Valor</span><b>' + esc(valor) + '</b></div><div><span>Bilhete</span><b>' + esc(r.tipo || "Geral") + '</b></div><div><span>Código da reserva</span><b class="code">' + esc(r.codigo) + "</b></div></div>" +
+      (e.bilheteira ? '<p class="small">' + ic("check") + " Pagamento seguro pela <b>Bilheteira GiLF</b>: paga à Luadeira Digital Angola e o bilhete é confirmado pela equipa GiLF.</p>" : "") +
       (temDados ? '<div class="paymeth">' +
-        (P.mcx ? '<div><h3>Multicaixa Express</h3><p>Transferir para o número <b>' + esc(P.mcx) + "</b>" + (P.titular ? " (" + esc(P.titular) + ")" : "") + "</p></div>" : "") +
-        (P.iban ? '<div><h3>Transferência bancária</h3><p>IBAN <b class="code">' + esc(P.iban) + "</b>" + (P.banco ? "<br>" + esc(P.banco) : "") + (P.titular ? "<br>Titular: " + esc(P.titular) : "") + "</p></div>" : "") +
+        (P.mcx ? '<div><h3>Multicaixa Express</h3><p>Transferir para o número <b>' + esc(P.mcx) + "</b> (" + esc(quem) + ")</p></div>" : "") +
+        (P.iban ? '<div><h3>Transferência bancária</h3><p>IBAN <b class="code">' + esc(P.iban) + "</b>" + (P.banco ? "<br>" + esc(P.banco) : "") + "<br>Titular: " + esc(quem) + "</p></div>" : "") +
         '<p class="small">Use o código <b>' + esc(r.codigo) + "</b> como descritivo do pagamento.</p></div>"
-        : '<p class="note">A organização envia-lhe os dados de pagamento por WhatsApp.</p>') +
+        : '<p class="note">A organização ainda não indicou os dados de pagamento na plataforma. Guarde o seu código; os dados aparecem aqui em «Pagar bilhete» assim que estiverem disponíveis.</p>') +
       (r.expira ? '<p class="note">Pague até <b>' + esc(fLong.format(dt(r.expira)) + ", " + fHora.format(dt(r.expira))) + "</b>. Depois dessa hora a reserva expira e o lugar passa à lista de espera.</p>" : "") +
       (P.instrucoes ? '<p class="small">' + esc(P.instrucoes) + "</p>" : "") +
-      '<div class="btns"><a class="btn btn--wa" target="_blank" rel="noopener" href="' + wa(msg, P.whatsapp) + '">Enviar comprovativo por WhatsApp</a><a class="btn btn--line" href="#/conta">Os meus bilhetes</a></div>');
+      (temDados ? '<form class="form" data-form="bilpago" data-id="' + esc(e.id) + '"><label>Já pagou? Indique o número da operação<input name="nota" required maxlength="300" placeholder="N.º do talão ou referência do banco"></label><div class="btns"><button class="btn" type="submit">Já paguei</button><a class="btn btn--line" href="#/conta" data-close>Os meus bilhetes</a></div></form>'
+        : '<div class="btns"><a class="btn btn--line" href="#/conta" data-close>Os meus bilhetes</a></div>'));
   }
   function sucesso(e, r) {
     if (r.estado === "confirmado" && r.pagamento === "pendente") return instrucoesPagamento(e, r, true);
@@ -1165,6 +1193,8 @@
       API.clique(dd.id); API.interesse(dd.id, true).catch(function () {}); window.open(dd.url, "_blank", "noopener"); return; }
     if (a === "interesse") { var di = +id, qq = t.dataset.q === "1"; if (!precisaConta(function () { acao(function () { return API.interesse(di, true); }, "Guardado nos seus interesses", ["dest", "dest:meus"]); }, "Crie a sua conta gratuita para guardar este evento nos seus interesses e receber os lembretes.")) return;
       acao(function () { return API.interesse(di, qq); }, qq ? "Guardado nos seus interesses" : "Removido dos interesses", ["dest", "dest:meus"]); return; }
+    if (a === "liquidar") { var nl = prompt("Registar a transferência de " + kz(+t.dataset.v) + " ao organizador. Referência da transferência (opcional):", ""); if (nl === null) return;
+      acao(function () { return API.adminLiquidar(id, nl); }, "Transferência registada", ["admin:bil", "bil:"]).catch(function () {}); return; }
     if (a === "plano") { if (!precisaConta(function () { abrirPlano(id); }, "Crie a sua conta gratuita para escolher um pacote. O pedido e o pagamento são feitos aqui na plataforma.")) return; abrirPlano(id); return; }
     if (a === "pedver") { var lp = C["ped:meus"], pp = Array.isArray(lp) ? lp.filter(function (x) { return x.id === id; })[0] : null; if (pp) abrir(pagamentoHTML(pp)); return; }
     if (a === "pedcancel") { if (!confirm("Cancelar este pedido?")) return; acao(function () { return API.cancelarPedido(id); }, "Pedido cancelado", ["ped:"]).catch(function () {}); return; }
@@ -1229,6 +1259,11 @@
     ev.preventDefault(); var fd = new FormData(f), id = f.dataset.id, btn = f.querySelector("[type=submit]");
     function val(n) { return String(fd.get(n) || "").trim(); }
     if (btn) btn.disabled = true;
+    if (k === "bilpago") {
+      try { await API.marcarBilhetePago(id, val("nota")); fechar(); toast("Obrigado! O pagamento vai ser confirmado e o bilhete fica válido."); }
+      catch (e5) { toast(e5.message, true); } finally { if (btn) btn.disabled = false; }
+      return;
+    }
     if (k === "plano") {
       try {
         var det = { nota: val("nota"), empresa: val("empresa"), alvo: val("alvo"), imagem: val("imagem"), link: val("link") };
@@ -1284,6 +1319,7 @@
       if (k === "organizador") { await acao(function () { return API.adminOrganizador(id, val("email"), true); }, "Organizador adicionado", ["memb:" + id]); return; }
       if (k === "editar-grupo") {
         var o = { nome: val("nome"), cidade: val("cidade"), categoria: val("categoria"), descricao: val("descricao") };
+        if (f.querySelector("[name=p_iban]")) o.pagamento = { titular: val("p_titular"), banco: val("p_banco"), iban: val("p_iban"), mcx: val("p_mcx"), instrucoes: val("p_instrucoes") };
         if (isAdmin()) { o.estado = val("estado"); o.destaque = !!fd.get("destaque"); }
         await acao(function () { return API.editarGrupo(id, o); }, "Grupo guardado", ["admin:"]); location.hash = "#/grupo/" + id; return;
       }
