@@ -71,6 +71,8 @@
     jovens: "M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6", networking: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",
     agro: "M5 19C5 10 10 5 20 4c-1 10-6 15-15 15zM5 19l7-7", cultura: "M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s1-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01",
     saude: "M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z",
+    home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+    user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6 8-6s8 2 8 6",
     search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5", cal: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
     pin: "M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", video: "M3 7h12v10H3zM15 10l6-3v10l-6-3",
     users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3", ticket: "M3 8V6h18v2a2 2 0 0 0 0 4v2H3v-2a2 2 0 0 0 0-4zM3 14v4h18v-4",
@@ -82,9 +84,12 @@
   };
   function ic(n, cls) { return '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (PATH[n] || PATH.users) + '"/></svg>'; }
   var CORES = { investimento: ["#0d5446", "#22a07c"], lideranca: ["#7d0f14", "#e0383e"], digital: ["#1a2766", "#4466e0"], empreendedorismo: ["#8a4300", "#f08c1c"], mulheres: ["#6a1650", "#d2489a"], jovens: ["#0b5868", "#1ab0c4"], networking: ["#38246a", "#8462e0"], agro: ["#2d5710", "#72b236"], cultura: ["#8b2600", "#f0612f"], saude: ["#0a5636", "#31c278"] };
+  var OPT = /(^|\.)gilf-evento\.com$/.test(location.hostname);
+  function im(u, w) { if (!u || !OPT || /^data:|\.svg$/.test(u)) return u; return "/_vercel/image?url=" + encodeURIComponent(u.charAt(0) === "/" ? u : "/" + u.replace(/^\.\//, "")) + "&w=" + (w || 640) + "&q=70"; }
+  function imgTag(u, w, alt, extra) { return '<img src="' + esc(im(u, w)) + '" data-o="' + esc(u) + '" alt="' + esc(alt || "") + '" loading="lazy" decoding="async" onerror="if(this.dataset.o){this.src=this.dataset.o;this.removeAttribute(\'data-o\')}else{this.remove()}"' + (extra || "") + ">"; }
   function cores(c) { return CORES[c] || CORES.lideranca; }
   function capa(cat, seed, oficial, img, cidade) {
-    if (img) return '<div class="cover cover--img"><img src="' + esc(img) + '" alt="" loading="lazy">' + (cidade ? '<span class="cover__c">' + esc(cidade) + "</span>" : "") + "</div>";
+    if (img) return '<div class="cover cover--img">' + imgTag(img, 640, "") + (cidade ? '<span class="cover__c">' + esc(cidade) + "</span>" : "") + "</div>";
     if (oficial) return '<div class="cover cover--gilf"><img src="img/gilf-mark.png" alt=""></div>';
     var c = cores(cat), h = hash(seed), circ = "";
     for (var i = 0; i < 4; i++) circ += '<circle cx="' + ((h >> (i * 3)) % 400) + '" cy="' + ((h >> (i * 4 + 1)) % 225) + '" r="' + (30 + ((h >> (i * 2)) % 90)) + '" fill="#fff" opacity="' + (0.05 + (i % 3) * 0.04) + '"/>';
@@ -133,7 +138,10 @@
     if (ST.user && ST.user.cargo && ST.user.cidade) p += 10; return p;
   }
 
-  async function carregar() { try { ST = await API.boot(); } catch (e) { toast("Não foi possível carregar: " + e.message, true); } }
+  var CK = "ge:cache:v1";
+  function guardarCache() { try { if (!API.live) return; localStorage.setItem(CK, JSON.stringify({ t: Date.now(), st: ST, dest: Array.isArray(C.dest) ? C.dest : null })); } catch (e) {} }
+  function lerCache() { try { var c = JSON.parse(localStorage.getItem(CK) || "null"); return c && Date.now() - c.t < 3 * 864e5 ? c : null; } catch (e) { return null; } }
+  async function carregar() { try { ST = await API.boot(); guardarCache(); } catch (e) { toast("Não foi possível carregar: " + e.message, true); } }
   function need(key, fn) {
     if (Object.prototype.hasOwnProperty.call(C, key)) return C[key];
     if (!PEND[key]) {
@@ -286,7 +294,7 @@
   function capaDest(d) {
     var img = d.imagem || "/api/capa?v=3&id=" + d.id, k = cores(d.categoria);
     var data = '<div class="dcard__d" style="--c1:' + k[0] + ";--c2:" + k[1] + '"><b>' + esc(fDd.format(dD(d.inicio))) + "</b><span>" + esc(fDm.format(dD(d.inicio)).replace(".", "")) + "</span></div>";
-    return '<div class="dcard__cov">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(d.titulo) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
+    return '<div class="dcard__cov">' + (img ? imgTag(img, 640, d.titulo) : "") +
       capa(d.categoria, d.titulo) + data + '<span class="dcard__city">' + esc(d.cidade || "") + "</span></div>";
   }
   function cardDestaque(d, meus) {
@@ -340,8 +348,8 @@
     var L = destaquesTodos(); if (!Array.isArray(L) || !L.length) return "";
     var ang = L.filter(function (d) { return d.regiao === "angola"; }).slice(0, 6), mun = L.filter(function (d) { return d.regiao === "mundo"; }).slice(0, 6), meus = interesses();
     return '<section class="sec sec--soft"><div class="wrap"><div class="sec__head"><h2>Agenda: Angola e o Mundo</h2><a class="link" href="#/destaques">Ver os ' + L.length + " eventos</a></div>" + anuncioPara("", "") +
-      (ang.length ? '<div class="sec__head"><h3 class="dsub">Em Angola</h3><a class="link" href="#/destaques?r=angola">Todos em Angola</a></div><div class="dlist">' + ang.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") +
-      (mun.length ? '<div class="sec__head" style="margin-top:28px"><h3 class="dsub">No mundo</h3><a class="link" href="#/destaques?r=mundo">Todos no mundo</a></div><div class="dlist">' + mun.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") + "</div></section>";
+      (ang.length ? '<div class="sec__head"><h3 class="dsub">Em Angola</h3><a class="link" href="#/destaques?r=angola">Todos em Angola</a></div><div class="dlist rail">' + ang.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") +
+      (mun.length ? '<div class="sec__head" style="margin-top:28px"><h3 class="dsub">No mundo</h3><a class="link" href="#/destaques?r=mundo">Todos no mundo</a></div><div class="dlist rail">' + mun.map(function (d) { return cardDestaque(d, meus); }).join("") + "</div>" : "") + "</div></section>";
   }
   function abrirSugerir() {
     abrir('<h2 id="mTitle">Sugerir um evento</h2><p class="small">Conhece um evento em Angola ou no mundo que deve estar nos Destaques? Indique o site oficial. A equipa GiLF verifica antes de publicar.</p>' +
@@ -389,10 +397,10 @@
     var nCid = {}, nPais = {}; L.forEach(function (d) { nCid[d.cidade] = 1; nPais[d.pais] = 1; }); ev.forEach(function (e) { if (e.cidade) nCid[e.cidade] = 1; });
     var total = L.length + ev.length;
     var fotos = L.filter(function (d) { return d.imagem; }).concat(L.filter(function (d) { return !d.imagem; })).slice(0, 14).map(function (d) { return d.imagem || "/api/capa?v=3&id=" + d.id; });
-    fotos = ["img/edicoes/luanda.jpg"].concat(fotos.slice(0, 6), ["img/edicoes/dubai.jpg"], fotos.slice(6), ["img/edicoes/lisboa.jpg"]).slice(0, 16);
+    fotos = ["img/edicoes/luanda.jpg"].concat(fotos.slice(0, 6), ["img/edicoes/dubai.jpg"], fotos.slice(6), ["img/edicoes/lisboa.jpg"]).slice(0, innerWidth < 700 ? 9 : 16);
     var chips = [["#/destaques?r=angola", "Angola"], ["#/destaques?q=Luanda", "Luanda"], ["#/destaques?r=mundo", "Mundo"], ["#/procurar?dia=fim-de-semana", "Este fim-de-semana"], ["#/procurar?formato=online", "Online"]]
       .concat(D.categorias.slice(0, 6).map(function (c) { return ["#/destaques?cat=" + c.id, c.nome]; }));
-    var topo = '<section class="mk"><div class="mk__bg" aria-hidden="true">' + fotos.map(function (f, n) { return '<div class="mk__t" style="--d:' + (n % 5) + '">' + capa(D.categorias[n % D.categorias.length].id, "mk" + n) + '<img src="' + esc(f) + '" alt="" loading="' + (n < 8 ? "eager" : "lazy") + '" onerror="this.remove()"></div>'; }).join("") + "</div>" +
+    var topo = '<section class="mk"><div class="mk__bg" aria-hidden="true">' + fotos.map(function (f, n) { return '<div class="mk__t" style="--d:' + (n % 5) + '">' + capa(D.categorias[n % D.categorias.length].id, "mk" + n) + imgTag(f, 256, "", n < 6 ? ' fetchpriority="low"' : "") + "</div>"; }).join("") + "</div>" +
       '<div class="wrap mk__in"><span class="lux__k">' + (ST.user ? "Olá, " + esc((ST.user.nome || "").split(" ")[0]) + " · " : "") + "A agenda de eventos de Angola e do mundo</span>" +
       "<h1>Todos os eventos.<br><em>Um só lugar.</em></h1>" +
       "<p>Conferências, feiras, fóruns, festivais, formações, concertos e encontros de negócios em Luanda, em Angola e no mundo. Descubra, guarde e inscreva-se. Os organizadores publicam grátis.</p>" +
@@ -400,10 +408,10 @@
       '<div class="mk__chips">' + chips.map(function (c) { return '<a href="' + c[0] + '">' + esc(c[1]) + "</a>"; }).join("") + "</div>" +
       '<div class="mk__stats"><span><b>' + total + "</b> eventos</span><span><b>" + Object.keys(nCid).length + "</b> cidades</span><span><b>" + Object.keys(nPais).length + '</b> países</span><span>Actualizada todos os dias</span></div>' +
       '<div class="mk__btns"><a class="btn btn--lg" href="#/publicar">' + ic("plus") + ' Publicar o meu evento grátis</a><a class="btn btn--ghost btn--lg" href="#/destaques">Explorar a agenda</a></div></div></section>';
-    var minhas = ST.user && meus.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Os seus próximos eventos</h2><a class="link" href="#/conta">Ver todos</a></div>' + grade(meus.slice(0, 4).map(cardEvento)) + "</div></section>" : "";
-    var destq = spons.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Em destaque <span class="spons">Patrocinado</span></h2><a class="link" href="#/publicar?ver=planos">Destacar o meu evento</a></div>' + grade(spons.slice(0, 8).map(cardEvento)) + "</div></section>" : "";
+    var minhas = ST.user && meus.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Os seus próximos eventos</h2><a class="link" href="#/conta">Ver todos</a></div>' + grade(meus.slice(0, 4).map(cardEvento), "rail") + "</div></section>" : "";
+    var destq = spons.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Em destaque <span class="spons">Patrocinado</span></h2><a class="link" href="#/publicar?ver=planos">Destacar o meu evento</a></div>' + grade(spons.slice(0, 8).map(cardEvento), "rail") + "</div></section>" : "";
     main.innerHTML = topo + minhas + destq + blocoDestaques() +
-      (perto.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Publicados pelos organizadores</h2><a class="link" href="#/procurar">Ver todos</a></div>' + grade(perto.map(cardEvento)) + "</div></section>" : "") +
+      (perto.length ? '<section class="sec"><div class="wrap"><div class="sec__head"><h2>Publicados pelos organizadores</h2><a class="link" href="#/procurar">Ver todos</a></div>' + grade(perto.map(cardEvento), "rail") + "</div></section>" : "") +
       '<section class="sec" style="padding-top:0"><div class="wrap"><div class="obiz"><div><span class="lux__k">Para organizadores</span><h2>Publique grátis. Venda bilhetes. Chegue a quem decide.</h2><p>Página do evento, bilhetes por tipo, reservas, lista de espera e entrada por QR, sem custos para começar. Quando quiser mais público: destaque pago na página inicial, bilheteira GiLF e plano Pro.</p></div><div class="mk__btns"><a class="btn btn--gold btn--lg" href="#/publicar">Publicar evento</a><a class="btn btn--ghost btn--lg" href="#/publicar?ver=planos">Ver planos</a></div></div></div></section>' +
       faixaGilf() + '<section class="sec" id="categorias"><div class="wrap"><div class="sec__head"><h2>Explore as principais categorias</h2></div><div class="cats">' +
         D.categorias.map(function (c) { var k = cores(c.id); return '<a class="cat" href="#/procurar?cat=' + c.id + '"><span class="cat__ic" style="--c1:' + k[0] + ";--c2:" + k[1] + '">' + ic(c.id) + "</span>" + esc(c.nome) + "</a>"; }).join("") + "</div></div></section>" +
@@ -1164,7 +1172,10 @@
       (ok ? '<div style="display:flex;gap:14px;align-items:center;margin:14px 0"><div class="qr" data-qr="' + esc(r.codigo + "|" + e.id) + '"></div><div><div class="code">' + esc(r.codigo) + '</div><div class="small">' + esc((r.tipo ? r.tipo + " · " : "") + quando(e.inicio, tzDe(e))) + "</div></div></div>" : '<p class="code">' + esc(r.codigo) + "</p>") +
       '<div class="btns"><a class="btn btn--wa" target="_blank" rel="noopener" href="' + wa(msg) + '">Enviar à organização</a><button class="btn btn--line" type="button" data-act="ics" data-id="' + e.id + '">Calendário</button></div>');
   }
+  var qrPromessa = null;
   function desenharQRs(root) {
+    if (!root.querySelector("[data-qr]")) return;
+    if (!window.qrcode) { qrPromessa = qrPromessa || new Promise(function (ok, ko) { var sc = document.createElement("script"); sc.src = "vendor/qrcode.js"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); qrPromessa.then(function () { desenharQRs(root); }); return; }
     root.querySelectorAll("[data-qr]").forEach(function (el) {
       try { var q = window.qrcode(0, "M"); q.addData(el.dataset.qr); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); }
       catch (x) { el.textContent = el.dataset.qr.split("|")[0]; }
@@ -1355,7 +1366,15 @@
   document.getElementById("hsearch").addEventListener("submit", function (ev) { ev.preventDefault(); var f = new FormData(this); location.hash = "#/procurar" + qsBuild({ q: f.get("q"), cidade: f.get("cidade") }); });
 
   /* ================= router ================= */
+  function desenharTabbar() {
+    var tb = document.getElementById("tabbar"); if (!tb) return;
+    var h = location.hash || "#/", ativo = /^#\/(destaques|procurar)/.test(h) ? "agenda" : /^#\/publicar/.test(h) ? "publicar" : /^#\/conta\?tab=perfil/.test(h) ? "conta" : /^#\/conta/.test(h) ? "bilhetes" : /^#\/?$/.test(h) ? "inicio" : "";
+    var it = function (id, href, icn, txt, act) { return (act ? '<button type="button" data-act="' + act + '"' : '<a href="' + href + '"') + ' class="tb__i' + (ativo === id ? " on" : "") + (id === "publicar" ? " tb__i--plus" : "") + '"' + (ativo === id ? ' aria-current="page"' : "") + "><span>" + ic(icn) + "</span>" + txt + (act ? "</button>" : "</a>"); };
+    tb.innerHTML = it("inicio", "#/", "home", "Início") + it("agenda", "#/destaques", "cal", "Agenda") + it("publicar", "#/publicar", "plus", "Publicar") +
+      (ST.user ? it("bilhetes", "#/conta", "ticket", "Bilhetes") + it("conta", "#/conta?tab=perfil", "user", "Conta") : it("bilhetes", "", "ticket", "Bilhetes", "entrar") + it("conta", "", "user", "Entrar", "registar"));
+  }
   function render() {
+    setTimeout(desenharTabbar, 0);
     var h = location.hash.replace(/^#\/?/, ""), parts = h.split("?"), seg = parts[0].split("/"), q = qsParse(parts[1]);
     if (seg[0] !== "gerir") pararCamera();
     document.body.classList.remove("has-bar");
@@ -1384,7 +1403,7 @@
   });
   API.onAuth(function (ev) {
     if (ev === "PASSWORD_RECOVERY") { location.hash = "#/nova-password"; return; }
-    if (ev === "SIGNED_OUT") { carregar().then(function () { desenharTopo(); if (modal.hidden) render(); }); }
+    if (ev === "SIGNED_OUT") { try { localStorage.removeItem(CK); } catch (e) {} carregar().then(function () { desenharTopo(); if (modal.hidden) render(); }); }
   });
 
   /* ================= arranque ================= */
@@ -1393,6 +1412,16 @@
   document.getElementById("fMarca").textContent = "© GiLF Eventos · " + D.org.marca;
   document.getElementById("fWa").href = "https://wa.me/" + D.org.whatsapp;
   document.getElementById("dl-cidades").innerHTML = ["Online"].concat(D.cidades).map(function (c) { return '<option value="' + esc(c) + '">'; }).join("");
-  main.innerHTML = '<div class="wrap" style="padding:60px 0">' + carregando() + "</div>";
-  carregar().then(function () { desenharTopo(); render(); });
+  var CA = lerCache();
+  if (API.live && API.destaques && !CA) { PEND.dest = 1; API.destaques().then(function (v) { C.dest = v; guardarCache(); }, function (e) { C.dest = { erro: e.message }; }).then(function () { delete PEND.dest; if (pronto && modal.hidden && !ocupado()) render(); }); }
+  var pronto = false;
+  function ocupado() { var a = document.activeElement; return a && a !== document.body && main.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); }
+  if (CA && CA.st) {
+    ST = CA.st; if (CA.dest) C.dest = CA.dest; desenharTopo(); render(); pronto = true;
+    if (API.destaques) API.destaques().then(function (v) { C.dest = v; guardarCache(); }).catch(function () {});
+    carregar().then(function () { desenharTopo(); if (modal.hidden && !ocupado()) { var y = window.scrollY; render(); window.scrollTo(0, y); } });
+  } else {
+    main.innerHTML = '<div class="wrap" style="padding:60px 0">' + carregando() + "</div>";
+    carregar().then(function () { desenharTopo(); render(); pronto = true; });
+  }
 })();

@@ -63,19 +63,19 @@
         var s = (await sb.auth.getSession()).data.session;
         me = s ? s.user : null;
         var desde = new Date(Date.now() - 180 * 864e5).toISOString();
-        var q = [sb.from("v_grupos").select("*"), sb.from("v_eventos").select("*").gte("inicio", desde).order("inicio")];
+        var q = [sb.from("v_grupos").select("*"), sb.from("v_eventos").select("*").gte("inicio", desde).order("inicio"), sb.from("definicoes").select("chave,valor").in("chave", ["pagamento", "planos"])];
+        var defs = q.length - 1;
         if (me) q.push(sb.from("perfis").select("*").eq("id", me.id).maybeSingle(), sb.from("grupo_membros").select("grupo_id,funcao").eq("perfil_id", me.id),
           sb.from("inscricoes").select("evento_id,estado,codigo,tipo_bilhete,valor,pagamento,expira_em").eq("perfil_id", me.id).neq("estado", "cancelado"), sb.from("grupos").select("*").neq("estado", "aprovado"));
         var r = await Promise.all(q);
         var st = { user: null, grupos: ok(r[0]).map(G), eventos: ok(r[1]).map(E), membros: {}, rsvps: {}, pagamento: {} };
-        try { var pg = await sb.from("definicoes").select("valor").eq("chave", "pagamento").maybeSingle(); st.pagamento = (pg.data && pg.data.valor) || {}; } catch (x) {}
-        try { var pl = await sb.from("definicoes").select("valor").eq("chave", "planos").maybeSingle(); st.planos = (pl.data && pl.data.valor) || {}; } catch (x) {}
+        st.planos = {}; ((r[defs] && r[defs].data) || []).forEach(function (d) { if (d.chave === "pagamento") st.pagamento = d.valor || {}; if (d.chave === "planos") st.planos = d.valor || {}; });
         if (me) {
-          var p = ok(r[2]) || {};
+          var p = ok(r[3]) || {};
           st.user = { id: me.id, email: me.email, nome: p.nome || "", telefone: p.telefone || "", cidade: p.cidade || "", cargo: p.cargo || "", organizacao: p.organizacao || "", papel: p.papel || "membro" };
-          ok(r[3]).forEach(function (m) { st.membros[m.grupo_id] = m.funcao; });
-          ok(r[4]).forEach(function (i) { st.rsvps[i.evento_id] = { estado: i.estado, codigo: i.codigo, tipo: i.tipo_bilhete, valor: i.valor, pagamento: i.pagamento, expira: i.expira_em }; });
-          var outros = ok(r[5]).map(G).filter(function (g) { return !st.grupos.some(function (x) { return x.id === g.id; }); });
+          ok(r[4]).forEach(function (m) { st.membros[m.grupo_id] = m.funcao; });
+          ok(r[5]).forEach(function (i) { st.rsvps[i.evento_id] = { estado: i.estado, codigo: i.codigo, tipo: i.tipo_bilhete, valor: i.valor, pagamento: i.pagamento, expira: i.expira_em }; });
+          var outros = ok(r[6]).map(G).filter(function (g) { return !st.grupos.some(function (x) { return x.id === g.id; }); });
           st.grupos = st.grupos.concat(outros);
           var ids = outros.map(function (g) { return g.id; });
           if (ids.length) { var ev = ok(await sb.from("eventos").select("*").in("grupo_id", ids)); st.eventos = st.eventos.concat(ev.map(E)); }
