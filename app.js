@@ -374,7 +374,7 @@
         (isAdmin() ? '<hr><a href="#/admin">Administração</a>' : "") + '<hr><button type="button" data-act="sair">Sair</button></div></div>';
     } else {
       r.innerHTML = '<a class="iconbtn" href="#/procurar" aria-label="Pesquisar">' + ic("search") + "</a>" +
-        '<a class="tlink tlink--hide" href="#/destaques">Agenda</a><a class="tlink tlink--hide" href="#/gilf">GiLF 2027</a><a class="tlink tlink--hide" href="#/publicar">Publicar evento</a><button class="tlink" style="border:0;background:none" type="button" data-act="entrar">Entrar</button>' +
+        '<a class="tlink tlink--hide" href="#/destaques">Agenda</a><a class="tlink tlink--hide" href="#/gilf">GiLF 2027</a><a class="tlink tlink--hide" href="#/publicar">Publicar evento</a><button class="tlink tlink--hide" style="border:0;background:none" type="button" data-act="entrar">Entrar</button>' +
         '<button class="btn btn--sm" type="button" data-act="registar">Registar</button>';
     }
   }
@@ -1412,6 +1412,13 @@
   document.getElementById("fMarca").textContent = "© GiLF Eventos · " + D.org.marca;
   document.getElementById("fWa").href = "https://wa.me/" + D.org.whatsapp;
   document.getElementById("dl-cidades").innerHTML = ["Online"].concat(D.cidades).map(function (c) { return '<option value="' + esc(c) + '">'; }).join("");
+  (function () {
+    var b = document.getElementById("temaBtn"), html = document.documentElement, mq = window.matchMedia("(prefers-color-scheme: dark)");
+    function escuro() { var t = html.getAttribute("data-theme"); return t ? t === "dark" : mq.matches; }
+    function sync() { var d = escuro(); b.classList.toggle("is-dark", d); b.setAttribute("aria-label", d ? "Mudar para modo claro" : "Mudar para modo escuro"); var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d ? "#121212" : "#ffffff"; }
+    b.addEventListener("click", function () { var n = escuro() ? "light" : "dark"; html.classList.add("tema-anim"); html.setAttribute("data-theme", n); try { localStorage.setItem("ge:tema", n); } catch (e) {} sync(); setTimeout(function () { html.classList.remove("tema-anim"); }, 400); });
+    if (mq.addEventListener) mq.addEventListener("change", sync); sync();
+  })();
   var CA = lerCache();
   if (API.live && API.destaques && !CA) { PEND.dest = 1; API.destaques().then(function (v) { C.dest = v; guardarCache(); }, function (e) { C.dest = { erro: e.message }; }).then(function () { delete PEND.dest; if (pronto && modal.hidden && !ocupado()) render(); }); }
   var pronto = false;
